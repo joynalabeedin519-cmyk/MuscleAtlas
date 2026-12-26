@@ -1,0 +1,6 @@
+{
+  "name": "MuscleAtlas",
+  "description": "Interactive full-body anatomy exercise guide with Standard, Advanced, and Joints views, animated biomechanical tutorials, and an AI camera food & nutrition label scanner.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
