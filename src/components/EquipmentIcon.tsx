@@ -173,7 +173,7 @@ export const EquipmentIcon: React.FC<EquipmentIconProps> = ({
   }
 };
 
-/** Sleek geometric MuscleAtlas brand emblem */
+/** Sleek geometric MyoForm brand emblem */
 export const BrandLogo: React.FC<{ className?: string }> = ({ className = "w-7 h-7" }) => (
   <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
     <rect width="36" height="36" rx="10" fill="#181b22" stroke="#C9A474" strokeOpacity="0.55" strokeWidth="1.4" />

@@ -58,9 +58,9 @@ const DOC_META: Record<
         headingBn: "১. কোনো অ্যাকাউন্ট বা ব্যক্তিগত তথ্য সংগ্রহ নয়",
         headingEn: "1. No Account or Personal Profile Required",
         bodyBn:
-          "MuscleAtlas ব্যবহার করতে কোনো নাম, ফোন নম্বর, ঠিকানা বা পাসওয়ার্ড দিয়ে অ্যাকাউন্ট খুলতে হয় না। আপনার ওয়ার্কআউট লগ, ভাষা পছন্দ, প্রতিদিনের ক্যালরি লক্ষ্য এবং খাবারের ইতিহাস শুধুমাত্র আপনার নিজের ব্রাউজারের লোকাল স্টোরেজে (localStorage) সংরক্ষিত থাকে।",
+          "MyoForm ব্যবহার করতে কোনো নাম, ফোন নম্বর, ঠিকানা বা পাসওয়ার্ড দিয়ে অ্যাকাউন্ট খুলতে হয় না। আপনার ওয়ার্কআউট লগ, ভাষা পছন্দ, প্রতিদিনের ক্যালরি লক্ষ্য এবং খাবারের ইতিহাস শুধুমাত্র আপনার নিজের ব্রাউজারের লোকাল স্টোরেজে (localStorage) সংরক্ষিত থাকে।",
         bodyEn:
-          "MuscleAtlas does not require account registration, names, phone numbers, or passwords. Your workout log, language preference, daily macro goals, and saved meals stay locally inside your own browser storage (localStorage).",
+          "MyoForm does not require account registration, names, phone numbers, or passwords. Your workout log, language preference, daily macro goals, and saved meals stay locally inside your own browser storage (localStorage).",
       },
       {
         headingBn: "২. ক্যামেরা ও ফুড স্ক্যানারের ছবি",
@@ -103,9 +103,9 @@ const DOC_META: Record<
         headingBn: "১. চিকিৎসকীয় পরামর্শের বিকল্প নয়",
         headingEn: "1. Not Medical or Professional Coaching Advice",
         bodyBn:
-          "MuscleAtlas-এর ৩ডি টিউটোরিয়াল, পেশির তথ্য ও গাইডগুলো শুধুমাত্র শিক্ষামূলক ও সাধারণ ফিটনেস রেফারেন্স হিসেবে তৈরি। এটি কোনো চিকিৎসক, ফিজিওথেরাপিস্ট বা সার্টিফায়েড পার্সোনাল ট্রেনারের বিকল্প নয়।",
+          "MyoForm-এর ৩ডি টিউটোরিয়াল, পেশির তথ্য ও গাইডগুলো শুধুমাত্র শিক্ষামূলক ও সাধারণ ফিটনেস রেফারেন্স হিসেবে তৈরি। এটি কোনো চিকিৎসক, ফিজিওথেরাপিস্ট বা সার্টিফায়েড পার্সোনাল ট্রেনারের বিকল্প নয়।",
         bodyEn:
-          "All 3D tutorials, muscle maps, and form cues in MuscleAtlas are provided strictly for educational and general fitness reference. They do not replace advice from a physician, physiotherapist, or certified personal trainer.",
+          "All 3D tutorials, muscle maps, and form cues in MyoForm are provided strictly for educational and general fitness reference. They do not replace advice from a physician, physiotherapist, or certified personal trainer.",
       },
       {
         headingBn: "২. কারা আগে ডাক্তারের পরামর্শ নেবেন",
@@ -183,7 +183,7 @@ const DOC_META: Record<
     labelEn: "Terms",
     titleBn: "ব্যবহারের শর্তাবলি",
     titleEn: "Terms of Use",
-    subtitleBn: "MuscleAtlas ব্যবহারের সাধারণ নিয়ম ও দায়বদ্ধতার সীমা।",
+    subtitleBn: "MyoForm ব্যবহারের সাধারণ নিয়ম ও দায়বদ্ধতার সীমা।",
     subtitleEn: "General terms, acceptable use, and limitation of liability.",
     Icon: FileText,
     sections: [
@@ -191,9 +191,9 @@ const DOC_META: Record<
         headingBn: "১. গ্রহণযোগ্য ব্যবহার",
         headingEn: "1. Personal & Educational Use",
         bodyBn:
-          "MuscleAtlas ব্যক্তিগত ফিটনেস শেখা, ব্যায়ামের সঠিক ফর্ম দেখা, ওয়ার্কআউট ট্র্যাক করা এবং সাধারণ পুষ্টি ধারণা পাওয়ার জন্য উন্মুক্ত। অ্যাপটির কনটেন্ট, ৩ডি ভিজ্যুয়াল বা ডিজাইন অনুমতি ছাড়া বাণিজ্যিকভাবে পুনর্ব্যবহার করা যাবে না।",
+          "MyoForm ব্যক্তিগত ফিটনেস শেখা, ব্যায়ামের সঠিক ফর্ম দেখা, ওয়ার্কআউট ট্র্যাক করা এবং সাধারণ পুষ্টি ধারণা পাওয়ার জন্য উন্মুক্ত। অ্যাপটির কনটেন্ট, ৩ডি ভিজ্যুয়াল বা ডিজাইন অনুমতি ছাড়া বাণিজ্যিকভাবে পুনর্ব্যবহার করা যাবে না।",
         bodyEn:
-          "MuscleAtlas is provided for personal fitness learning, form reference, workout tracking, and general nutrition awareness. Content, 3D visuals, and interface design may not be copied or redistributed commercially without permission.",
+          "MyoForm is provided for personal fitness learning, form reference, workout tracking, and general nutrition awareness. Content, 3D visuals, and interface design may not be copied or redistributed commercially without permission.",
       },
       {
         headingBn: "২. দায়বদ্ধতার সীমা",
@@ -201,7 +201,7 @@ const DOC_META: Record<
         bodyBn:
           "নিজের শারীরিক সক্ষমতার বাইরে ওজন তোলা, ভুল ফর্মে ব্যায়াম করা বা স্ক্যানারের আনুমানিক তথ্যের ওপর ভিত্তি করে সিদ্ধান্ত নেওয়ার ফলে কোনো ইনজুরি বা স্বাস্থ্যগত সমস্যা ঘটলে তার দায় ব্যবহারকারীর নিজের ওপর বর্তাবে। সর্বদা নিরাপদ সীমার মধ্যে থেকে অনুশীলন করুন।",
         bodyEn:
-          "MuscleAtlas is not liable for injuries, losses, or health issues resulting from self-guided training, lifting beyond safe capacity, or reliance on estimated nutrition values. Always train responsibly within your ability.",
+          "MyoForm is not liable for injuries, losses, or health issues resulting from self-guided training, lifting beyond safe capacity, or reliance on estimated nutrition values. Always train responsibly within your ability.",
       },
       {
         headingBn: "৩. সেবায় পরিবর্তন ও আপডেট",
@@ -215,9 +215,9 @@ const DOC_META: Record<
         headingBn: "৪. মেধাস্বত্ব ও কপিরাইট",
         headingEn: "4. Copyright & Ownership",
         bodyBn:
-          "© ২০২৬ MuscleAtlas। সর্বস্বত্ব সংরক্ষিত। অ্যাপের নাম, লোগো, ডিজাইন ও ইন্টারঅ্যাক্টিভ অভিজ্ঞতা MuscleAtlas-এর নিজস্ব।",
+          "© ২০২৬ MyoForm। সর্বস্বত্ব সংরক্ষিত। অ্যাপের নাম, লোগো, ডিজাইন ও ইন্টারঅ্যাক্টিভ অভিজ্ঞতা MyoForm-এর নিজস্ব।",
         bodyEn:
-          "© 2026 MuscleAtlas. All rights reserved. The brand name, logo, layout, and interactive anatomy experience belong to MuscleAtlas.",
+          "© 2026 MyoForm. All rights reserved. The brand name, logo, layout, and interactive anatomy experience belong to MyoForm.",
       },
     ],
   },
@@ -450,8 +450,8 @@ export const LegalSafetyModal: React.FC<LegalSafetyModalProps> = ({
             </span>
             <span>
               {language === "bn"
-                ? "© ২০২৬ MuscleAtlas। সর্বস্বত্ব সংরক্ষিত।"
-                : "© 2026 MuscleAtlas. All rights reserved."}
+                ? "© ২০২৬ MyoForm। সর্বস্বত্ব সংরক্ষিত।"
+                : "© 2026 MyoForm. All rights reserved."}
             </span>
           </div>
         </div>

@@ -297,7 +297,7 @@ async function startServer() {
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`MuscleAtlas server running on http://localhost:${PORT}`);
+    console.log(`MyoForm server running on http://localhost:${PORT}`);
   });
 }
 

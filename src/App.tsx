@@ -38,10 +38,17 @@ import { WorkoutLog } from "./components/WorkoutLog";
 import { LegalDocId, LegalSafetyModal } from "./components/LegalSafetyModal";
 
 const STORAGE_KEYS = {
-  language: "muscleatlas_lang",
-  meals: "muscleatlas_meals_v1",
-  goals: "muscleatlas_goals_v1",
-  workouts: "muscleatlas_workouts_v1",
+  language: "myoform_lang",
+  meals: "myoform_meals_v1",
+  goals: "myoform_goals_v1",
+  workouts: "myoform_workouts_v1",
+};
+
+const LEGACY_STORAGE_KEYS: Record<string, string> = {
+  myoform_lang: "muscleatlas_lang",
+  myoform_meals_v1: "muscleatlas_meals_v1",
+  myoform_goals_v1: "muscleatlas_goals_v1",
+  myoform_workouts_v1: "muscleatlas_workouts_v1",
 };
 
 const DEFAULT_GOALS: DailyGoals = {
@@ -53,7 +60,17 @@ const DEFAULT_GOALS: DailyGoals = {
 
 function loadJson<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(key);
+    let raw = localStorage.getItem(key);
+    if (!raw) {
+      const legacyKey = LEGACY_STORAGE_KEYS[key];
+      if (legacyKey) {
+        raw = localStorage.getItem(legacyKey);
+        if (raw) {
+          localStorage.setItem(key, raw);
+          localStorage.removeItem(legacyKey);
+        }
+      }
+    }
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;
@@ -307,7 +324,7 @@ export default function App() {
             <span className="p-0.5 rounded-xl">
               <BrandLogo className="w-8 h-8 shrink-0" />
             </span>
-            <span>MuscleAtlas</span>
+            <span>MyoForm</span>
           </button>
 
           <nav
@@ -799,8 +816,8 @@ export default function App() {
               <ShieldCheck className="w-4 h-4 text-[#c9a474] shrink-0 mt-0.5" />
               <p>
                 {language === "bn"
-                  ? "সচেতনতা ও নিরাপত্তা: MuscleAtlas শুধুমাত্র শিক্ষামূলক ও সাধারণ ফিটনেস রেফারেন্সের জন্য তৈরি—এটি চিকিৎসক, ফিজিওথেরাপিস্ট বা সার্টিফায়েড ট্রেনারের বিকল্প নয়। ব্যায়াম শুরুর আগে ওয়ার্ম-আপ করুন, তীব্র ব্যথা বা অস্বস্তিতে সাথে সাথে থামুন এবং ফুড স্ক্যানারের ক্যালরি হিসাব আনুমানিক হিসেবে ব্যবহার করুন (অ্যালার্জির জন্য সবসময় আসল প্যাকেট লেবেল দেখুন)।"
-                  : "Health & Safety Notice: MuscleAtlas is for educational fitness reference only and does not replace a physician, physiotherapist, or certified trainer. Warm up before lifting, stop immediately if you feel sharp pain or dizziness, and treat scanned nutrition values as estimates (always check physical labels for allergens)."}
+                  ? "সচেতনতা ও নিরাপত্তা: MyoForm শুধুমাত্র শিক্ষামূলক ও সাধারণ ফিটনেস রেফারেন্সের জন্য তৈরি—এটি চিকিৎসক, ফিজিওথেরাপিস্ট বা সার্টিফায়েড ট্রেনারের বিকল্প নয়। ব্যায়াম শুরুর আগে ওয়ার্ম-আপ করুন, তীব্র ব্যথা বা অস্বস্তিতে সাথে সাথে থামুন এবং ফুড স্ক্যানারের ক্যালরি হিসাব আনুমানিক হিসেবে ব্যবহার করুন (অ্যালার্জির জন্য সবসময় আসল প্যাকেট লেবেল দেখুন)।"
+                  : "Health & Safety Notice: MyoForm is for educational fitness reference only and does not replace a physician, physiotherapist, or certified trainer. Warm up before lifting, stop immediately if you feel sharp pain or dizziness, and treat scanned nutrition values as estimates (always check physical labels for allergens)."}
               </p>
             </div>
           </div>
@@ -834,12 +851,12 @@ export default function App() {
           <div className="pt-4 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
             <span className="inline-flex items-center gap-2 font-medium text-slate-400">
               <BrandLogo className="w-5 h-5" />
-              MuscleAtlas
+              MyoForm
             </span>
             <p className="text-center sm:text-right text-slate-400">
               {language === "bn"
-                ? `© ২০২৬ MuscleAtlas। সর্বস্বত্ব সংরক্ষিত।`
-                : `© 2026 MuscleAtlas. All rights reserved.`}
+                ? `© ২০২৬ MyoForm। সর্বস্বত্ব সংরক্ষিত।`
+                : `© 2026 MyoForm. All rights reserved.`}
             </p>
           </div>
         </div>
