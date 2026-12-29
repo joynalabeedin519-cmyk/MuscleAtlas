@@ -1,4 +1,11 @@
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+
+const rBox = (w: number, h: number, d: number, r?: number) => {
+  const minDim = Math.min(w, h, d);
+  const rad = Math.min(r ?? minDim * 0.22, minDim * 0.44);
+  return new RoundedBoxGeometry(w, h, d, 3, rad);
+};
 
 export interface MachineMaterials {
   frameMat: THREE.MeshStandardMaterial;
@@ -179,7 +186,7 @@ function buildWeightStack(
   const basePlateCount = 3;
   for (let i = 0; i < basePlateCount; i++) {
     const p = makeShadow(
-      new THREE.Mesh(new THREE.BoxGeometry(width, plateH, depth), mats.ironMat),
+      new THREE.Mesh(rBox(width, plateH, depth), mats.ironMat),
       isSoftwareGl
     );
     p.position.y = 0.105 + i * (plateH + gap);
@@ -193,7 +200,7 @@ function buildWeightStack(
   for (let i = 0; i < movingCount; i++) {
     const y = i * (plateH + gap);
     const p = makeShadow(
-      new THREE.Mesh(new THREE.BoxGeometry(width, plateH, depth), mats.ironMat),
+      new THREE.Mesh(rBox(width, plateH, depth), mats.ironMat),
       isSoftwareGl
     );
     p.position.y = y;
@@ -262,7 +269,7 @@ function addFoot(
   mats: MachineMaterials,
   isSoftwareGl: boolean
 ) {
-  const f = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(w, 0.036, d), mats.rubberMat), isSoftwareGl);
+  const f = makeShadow(new THREE.Mesh(rBox(w, 0.036, d), mats.rubberMat), isSoftwareGl);
   f.position.set(x, 0.018, z);
   parent.add(f);
 }
@@ -276,10 +283,10 @@ export function buildLatPulldownMachine(
   const group = new THREE.Group();
 
   // Floor base frame connecting seat & weight stack tower
-  const baseSpine = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.06, 1.38), mats.frameMat), isSoftwareGl);
+  const baseSpine = makeShadow(new THREE.Mesh(rBox(0.11, 0.06, 1.38), mats.frameMat), isSoftwareGl);
   baseSpine.position.set(0, 0.05, 0.34);
   group.add(baseSpine);
-  const towerBase = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.06, 0.42), mats.frameMat), isSoftwareGl);
+  const towerBase = makeShadow(new THREE.Mesh(rBox(0.72, 0.06, 0.42), mats.frameMat), isSoftwareGl);
   towerBase.position.set(0, 0.05, 0.88);
   group.add(towerBase);
   addFoot(group, -0.32, 0.88, 0.14, 0.46, mats, isSoftwareGl);
@@ -288,27 +295,27 @@ export function buildLatPulldownMachine(
 
   // Twin vertical tower columns + top cap
   for (const sx of [-0.24, 0.24]) {
-    const col = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.065, 2.16, 0.065), mats.frameMat), isSoftwareGl);
+    const col = makeShadow(new THREE.Mesh(rBox(0.065, 2.16, 0.065), mats.frameMat), isSoftwareGl);
     col.position.set(sx, 1.12, 0.88);
     group.add(col);
   }
-  const shroudTop = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.075, 0.26), mats.frameMat), isSoftwareGl);
+  const shroudTop = makeShadow(new THREE.Mesh(rBox(0.58, 0.075, 0.26), mats.frameMat), isSoftwareGl);
   shroudTop.position.set(0, 2.18, 0.88);
   group.add(shroudTop);
 
   // Overhanging horizontal boom arm reaching over athlete
-  const boom = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.94), mats.frameMat), isSoftwareGl);
+  const boom = makeShadow(new THREE.Mesh(rBox(0.08, 0.08, 0.94), mats.frameMat), isSoftwareGl);
   boom.position.set(0, 2.18, 0.48);
   group.add(boom);
 
   // Angled gusset brace under boom
-  const brace = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, 0.46), mats.frameMat), isSoftwareGl);
+  const brace = makeShadow(new THREE.Mesh(rBox(0.055, 0.055, 0.46), mats.frameMat), isSoftwareGl);
   brace.position.set(0, 1.98, 0.72);
   brace.rotation.x = 0.72;
   group.add(brace);
 
   // Accent stripe along tower
-  const accentStrip = new THREE.Mesh(new THREE.BoxGeometry(0.014, 1.75, 0.014), mats.accentMat);
+  const accentStrip = new THREE.Mesh(rBox(0.014, 1.75, 0.014), mats.accentMat);
   accentStrip.position.set(0.275, 1.12, 0.88);
   group.add(accentStrip);
 
@@ -332,18 +339,18 @@ export function buildLatPulldownMachine(
   group.add(topCable);
 
   // Seat column & padded seat
-  const seatPost = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.42, 0.075), mats.frameMat), isSoftwareGl);
+  const seatPost = makeShadow(new THREE.Mesh(rBox(0.075, 0.42, 0.075), mats.frameMat), isSoftwareGl);
   seatPost.position.set(0, 0.24, 0.02);
   group.add(seatPost);
-  const seatPad = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.075, 0.44), mats.leatherMat), isSoftwareGl);
+  const seatPad = makeShadow(new THREE.Mesh(rBox(0.36, 0.075, 0.44), mats.leatherMat), isSoftwareGl);
   seatPad.position.set(0, 0.46, 0.02);
   group.add(seatPad);
 
   // Knee/thigh hold-down roller assembly
-  const kneePost = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.72, 0.06), mats.frameMat), isSoftwareGl);
+  const kneePost = makeShadow(new THREE.Mesh(rBox(0.06, 0.72, 0.06), mats.frameMat), isSoftwareGl);
   kneePost.position.set(0, 0.39, 0.42);
   group.add(kneePost);
-  const kneeArm = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, 0.22), mats.chromeMat), isSoftwareGl);
+  const kneeArm = makeShadow(new THREE.Mesh(rBox(0.055, 0.055, 0.22), mats.chromeMat), isSoftwareGl);
   kneeArm.position.set(0, 0.66, 0.34);
   group.add(kneeArm);
   for (const sx of [-0.14, 0.14]) {
@@ -405,24 +412,24 @@ export function buildCableRowMachine(
   const group = new THREE.Group();
 
   // Long heavy base beam connecting seat to front tower
-  const beam = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.065, 1.88), mats.frameMat), isSoftwareGl);
+  const beam = makeShadow(new THREE.Mesh(rBox(0.14, 0.065, 1.88), mats.frameMat), isSoftwareGl);
   beam.position.set(0, 0.05, 0.36);
   group.add(beam);
   addFoot(group, 0, -0.50, 0.56, 0.14, mats, isSoftwareGl);
   addFoot(group, 0, 1.18, 0.72, 0.24, mats, isSoftwareGl);
 
   // Upholstered low seat bench
-  const seatPostF = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.40, 0.075), mats.frameMat), isSoftwareGl);
+  const seatPostF = makeShadow(new THREE.Mesh(rBox(0.075, 0.40, 0.075), mats.frameMat), isSoftwareGl);
   seatPostF.position.set(0, 0.24, 0.04);
-  const seatPostB = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.40, 0.075), mats.frameMat), isSoftwareGl);
+  const seatPostB = makeShadow(new THREE.Mesh(rBox(0.075, 0.40, 0.075), mats.frameMat), isSoftwareGl);
   seatPostB.position.set(0, 0.24, -0.44);
-  const seatPad = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.075, 0.68), mats.leatherMat), isSoftwareGl);
+  const seatPad = makeShadow(new THREE.Mesh(rBox(0.34, 0.075, 0.68), mats.leatherMat), isSoftwareGl);
   seatPad.position.set(0, 0.46, -0.20);
   group.add(seatPostF, seatPostB, seatPad);
 
   // Twin angled diamond footplates (tilted so soles rest flush pushing against -Z face)
   for (const sx of [-0.17, 0.17]) {
-    const plate = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.36, 0.032), mats.ironMat), isSoftwareGl);
+    const plate = makeShadow(new THREE.Mesh(rBox(0.18, 0.36, 0.032), mats.ironMat), isSoftwareGl);
     plate.position.set(sx, 0.36, 0.69);
     plate.rotation.x = 0.36;
     group.add(plate);
@@ -430,11 +437,11 @@ export function buildCableRowMachine(
 
   // Front cable tower housing the weight stack
   for (const sx of [-0.24, 0.24]) {
-    const col = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.065, 2.02, 0.065), mats.frameMat), isSoftwareGl);
+    const col = makeShadow(new THREE.Mesh(rBox(0.065, 2.02, 0.065), mats.frameMat), isSoftwareGl);
     col.position.set(sx, 1.05, 1.18);
     group.add(col);
   }
-  const cap = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.075, 0.24), mats.frameMat), isSoftwareGl);
+  const cap = makeShadow(new THREE.Mesh(rBox(0.58, 0.075, 0.24), mats.frameMat), isSoftwareGl);
   cap.position.set(0, 2.06, 1.18);
   group.add(cap);
 
@@ -446,15 +453,15 @@ export function buildCableRowMachine(
   const pulleyWheel = buildPulleyWheel(mats, isSoftwareGl, 0.062);
   pulleyWheel.position.set(0, 0.78, 1.09);
   group.add(pulleyWheel);
-  const pulleyBracket = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.12, 0.14), mats.frameMat), isSoftwareGl);
+  const pulleyBracket = makeShadow(new THREE.Mesh(rBox(0.10, 0.12, 0.14), mats.frameMat), isSoftwareGl);
   pulleyBracket.position.set(0, 0.78, 1.14);
   group.add(pulleyBracket);
 
-  // V-handle attachment (tracks athlete hands)
+  // Glowing golden V-handle attachment (tracks athlete hands clearly)
   const vHandle = new THREE.Group();
   for (const sx of [-1, 1]) {
     const side = makeShadow(
-      new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 10), mats.chromeMat),
+      new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.16, 12), mats.accentMat),
       isSoftwareGl
     );
     side.position.set(sx * 0.075, 0, -0.02);
@@ -486,7 +493,7 @@ export function buildCableTowerMachine(
   const group = new THREE.Group();
 
   // Floor H-base
-  const basePlate = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.06, 0.54), mats.frameMat), isSoftwareGl);
+  const basePlate = makeShadow(new THREE.Mesh(rBox(0.68, 0.06, 0.54), mats.frameMat), isSoftwareGl);
   basePlate.position.set(0, 0.045, 0);
   group.add(basePlate);
   addFoot(group, -0.28, 0, 0.16, 0.62, mats, isSoftwareGl);
@@ -494,11 +501,11 @@ export function buildCableTowerMachine(
 
   // Tall rear uprights + chrome adjustment rail
   for (const sx of [-0.22, 0.22]) {
-    const col = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.16, 0.06), mats.frameMat), isSoftwareGl);
+    const col = makeShadow(new THREE.Mesh(rBox(0.06, 2.16, 0.06), mats.frameMat), isSoftwareGl);
     col.position.set(sx, 1.12, 0.10);
     group.add(col);
   }
-  const topCap = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.075, 0.28), mats.frameMat), isSoftwareGl);
+  const topCap = makeShadow(new THREE.Mesh(rBox(0.56, 0.075, 0.28), mats.frameMat), isSoftwareGl);
   topCap.position.set(0, 2.20, 0.04);
   group.add(topCap);
 
@@ -519,7 +526,7 @@ export function buildCableTowerMachine(
 
   // Sliding carriage sleeve (moves vertically to match exercise cableOrigin.y!)
   const carriage = new THREE.Group();
-  const sleeve = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.18, 0.12), mats.accentMat), isSoftwareGl);
+  const sleeve = makeShadow(new THREE.Mesh(rBox(0.11, 0.18, 0.12), mats.accentMat), isSoftwareGl);
   carriage.add(sleeve);
   const pulleyWheel = buildPulleyWheel(mats, isSoftwareGl, 0.058);
   pulleyWheel.position.set(0, 0, -0.09);
@@ -571,10 +578,10 @@ export function buildDualCrossoverRig(
   const xSpan = 1.06;
 
   // Connecting top overhead steel beam with pull-up center grip
-  const topBeam = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(xSpan * 2 + 0.16, 0.085, 0.09), mats.frameMat), isSoftwareGl);
+  const topBeam = makeShadow(new THREE.Mesh(rBox(xSpan * 2 + 0.16, 0.085, 0.09), mats.frameMat), isSoftwareGl);
   topBeam.position.set(0, 2.16, -0.55);
   group.add(topBeam);
-  const accentBeam = new THREE.Mesh(new THREE.BoxGeometry(xSpan * 1.4, 0.018, 0.095), mats.accentMat);
+  const accentBeam = new THREE.Mesh(rBox(xSpan * 1.4, 0.018, 0.095), mats.accentMat);
   accentBeam.position.set(0, 2.16, -0.55);
   group.add(accentBeam);
 
@@ -588,9 +595,9 @@ export function buildDualCrossoverRig(
   ] as const) {
     const cx = side * xSpan;
     addFoot(group, cx, -0.55, 0.44, 0.56, mats, isSoftwareGl);
-    const colA = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.18, 0.06), mats.frameMat), isSoftwareGl);
+    const colA = makeShadow(new THREE.Mesh(rBox(0.06, 2.18, 0.06), mats.frameMat), isSoftwareGl);
     colA.position.set(cx - side * 0.16, 1.11, -0.55);
-    const colB = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.18, 0.06), mats.frameMat), isSoftwareGl);
+    const colB = makeShadow(new THREE.Mesh(rBox(0.06, 2.18, 0.06), mats.frameMat), isSoftwareGl);
     colB.position.set(cx + side * 0.16, 1.11, -0.55);
     group.add(colA, colB);
 
@@ -604,7 +611,7 @@ export function buildDualCrossoverRig(
     group.add(wheel);
 
     // Top housing cap
-    const cap = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.07, 0.26), mats.frameMat), isSoftwareGl);
+    const cap = makeShadow(new THREE.Mesh(rBox(0.46, 0.07, 0.26), mats.frameMat), isSoftwareGl);
     cap.position.set(cx, 2.18, -0.55);
     group.add(cap);
   }
@@ -615,8 +622,8 @@ export function buildDualCrossoverRig(
 
   const makeHandle = () => {
     const g = new THREE.Group();
-    const strap = makeShadow(new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.008, 8, 14), mats.rubberMat), isSoftwareGl);
-    const grip = makeShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.11, 10), mats.chromeMat), isSoftwareGl);
+    const strap = makeShadow(new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.009, 8, 16), mats.accentMat), isSoftwareGl);
+    const grip = makeShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.11, 12), mats.accentMat), isSoftwareGl);
     grip.rotation.z = Math.PI / 2;
     g.add(strap, grip);
     return g;
@@ -646,28 +653,28 @@ export function buildLegPressMachine(
   const group = new THREE.Group();
 
   // Heavy steel floor base frame
-  const baseL = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 1.88), mats.frameMat), isSoftwareGl);
+  const baseL = makeShadow(new THREE.Mesh(rBox(0.08, 0.07, 1.88), mats.frameMat), isSoftwareGl);
   baseL.position.set(-0.34, 0.055, 0.20);
-  const baseR = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 1.88), mats.frameMat), isSoftwareGl);
+  const baseR = makeShadow(new THREE.Mesh(rBox(0.08, 0.07, 1.88), mats.frameMat), isSoftwareGl);
   baseR.position.set(0.34, 0.055, 0.20);
-  const rearCross = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.07, 0.10), mats.frameMat), isSoftwareGl);
+  const rearCross = makeShadow(new THREE.Mesh(rBox(0.76, 0.07, 0.10), mats.frameMat), isSoftwareGl);
   rearCross.position.set(0, 0.055, -0.68);
-  const frontCross = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.07, 0.10), mats.frameMat), isSoftwareGl);
+  const frontCross = makeShadow(new THREE.Mesh(rBox(0.76, 0.07, 0.10), mats.frameMat), isSoftwareGl);
   frontCross.position.set(0, 0.055, 1.08);
   group.add(baseL, baseR, rearCross, frontCross);
 
   // Angled seat & backrest (+0.75 tilts top/-Z end UP & back behind athlete's spine!)
-  const seatPad = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 0.42), mats.leatherMat), isSoftwareGl);
+  const seatPad = makeShadow(new THREE.Mesh(rBox(0.46, 0.08, 0.42), mats.leatherMat), isSoftwareGl);
   seatPad.position.set(0, 0.34, 0.0);
-  const backPad = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 0.72), mats.leatherMat), isSoftwareGl);
+  const backPad = makeShadow(new THREE.Mesh(rBox(0.46, 0.08, 0.72), mats.leatherMat), isSoftwareGl);
   backPad.position.set(0, 0.60, -0.35);
   backPad.rotation.x = 0.75;
   group.add(seatPad, backPad);
 
-  const seatSupport = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.34, 0.34), mats.frameMat), isSoftwareGl);
+  const seatSupport = makeShadow(new THREE.Mesh(rBox(0.10, 0.34, 0.34), mats.frameMat), isSoftwareGl);
   seatSupport.position.set(0, 0.19, -0.14);
   group.add(seatSupport);
-  const backSupport = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.54, 0.08), mats.frameMat), isSoftwareGl);
+  const backSupport = makeShadow(new THREE.Mesh(rBox(0.08, 0.54, 0.08), mats.frameMat), isSoftwareGl);
   backSupport.position.set(0, 0.31, -0.44);
   group.add(backSupport);
 
@@ -680,7 +687,7 @@ export function buildLegPressMachine(
 
   // Front upright support stanchions holding twin angled chrome rails (aligned to sled travel!)
   for (const sx of [-0.34, 0.34]) {
-    const frontPost = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.56, 0.07), mats.frameMat), isSoftwareGl);
+    const frontPost = makeShadow(new THREE.Mesh(rBox(0.07, 1.56, 0.07), mats.frameMat), isSoftwareGl);
     frontPost.position.set(sx, 0.84, 1.06);
     group.add(frontPost);
 
@@ -693,12 +700,12 @@ export function buildLegPressMachine(
 
   // Moving Sled Carriage + Diamond Footplate + Side Olympic Weight Horns
   const sled = new THREE.Group();
-  const footplate = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.56, 0.045), mats.ironMat), isSoftwareGl);
+  const footplate = makeShadow(new THREE.Mesh(rBox(0.76, 0.56, 0.045), mats.ironMat), isSoftwareGl);
   footplate.rotation.x = -0.70;
   sled.add(footplate);
 
   // Subtle sand-bronze trim flush on the top edge of the angled footplate
-  const plateTrim = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.025, 0.05), mats.accentMat);
+  const plateTrim = new THREE.Mesh(rBox(0.76, 0.025, 0.05), mats.accentMat);
   plateTrim.position.set(0, 0.21, -0.175);
   plateTrim.rotation.x = -0.70;
   sled.add(plateTrim);
@@ -742,20 +749,20 @@ export function buildLegMachine(
   const group = new THREE.Group();
 
   // Floor base frame
-  const mainBeam = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.06, 0.94), mats.frameMat), isSoftwareGl);
+  const mainBeam = makeShadow(new THREE.Mesh(rBox(0.68, 0.06, 0.94), mats.frameMat), isSoftwareGl);
   mainBeam.position.set(0, 0.05, 0.02);
   group.add(mainBeam);
   addFoot(group, -0.30, 0.02, 0.12, 0.98, mats, isSoftwareGl);
   addFoot(group, 0.30, 0.02, 0.12, 0.98, mats, isSoftwareGl);
 
   // Side weight stack tower (positioned to left of athlete so camera has clear front/side view)
-  const towerFrame = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.56, 0.10), mats.frameMat), isSoftwareGl);
+  const towerFrame = makeShadow(new THREE.Mesh(rBox(0.10, 1.56, 0.10), mats.frameMat), isSoftwareGl);
   towerFrame.position.set(-0.62, 0.80, -0.04);
   group.add(towerFrame);
-  const towerCap = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.065, 0.24), mats.frameMat), isSoftwareGl);
+  const towerCap = makeShadow(new THREE.Mesh(rBox(0.42, 0.065, 0.24), mats.frameMat), isSoftwareGl);
   towerCap.position.set(-0.62, 1.60, -0.04);
   group.add(towerCap);
-  const towerBridge = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.08), mats.frameMat), isSoftwareGl);
+  const towerBridge = makeShadow(new THREE.Mesh(rBox(0.42, 0.06, 0.08), mats.frameMat), isSoftwareGl);
   towerBridge.position.set(-0.42, 0.06, -0.04);
   group.add(towerBridge);
 
@@ -765,13 +772,13 @@ export function buildLegMachine(
   group.add(weightStack.group);
 
   // Seat + Backrest + Side handles
-  const seatPost = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.08), mats.frameMat), isSoftwareGl);
+  const seatPost = makeShadow(new THREE.Mesh(rBox(0.08, 0.42, 0.08), mats.frameMat), isSoftwareGl);
   seatPost.position.set(0, 0.24, -0.02);
-  const seatPad = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.46), mats.leatherMat), isSoftwareGl);
+  const seatPad = makeShadow(new THREE.Mesh(rBox(0.42, 0.08, 0.46), mats.leatherMat), isSoftwareGl);
   seatPad.position.set(0, 0.46, 0.02);
-  const backPost = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.72, 0.07), mats.frameMat), isSoftwareGl);
+  const backPost = makeShadow(new THREE.Mesh(rBox(0.07, 0.72, 0.07), mats.frameMat), isSoftwareGl);
   backPost.position.set(0, 0.80, -0.39);
-  const backPad = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.56, 0.08), mats.leatherMat), isSoftwareGl);
+  const backPad = makeShadow(new THREE.Mesh(rBox(0.40, 0.56, 0.08), mats.leatherMat), isSoftwareGl);
   backPad.position.set(0, 0.84, -0.33);
   group.add(seatPost, seatPad, backPost, backPad);
 
@@ -800,7 +807,7 @@ export function buildLegMachine(
   camWheel.position.set(-0.26, 0, 0);
   swingPivot.add(camWheel);
 
-  const arm = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.42, 0.045), mats.chromeMat), isSoftwareGl);
+  const arm = makeShadow(new THREE.Mesh(rBox(0.045, 0.42, 0.045), mats.chromeMat), isSoftwareGl);
   arm.position.set(-0.26, -0.21, 0);
   swingPivot.add(arm);
 
@@ -824,30 +831,30 @@ export function buildLegMachine(
 export function buildBenchRackRig(mats: MachineMaterials, isSoftwareGl: boolean): BenchRackRig {
   const group = new THREE.Group();
 
-  const spine = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 1.06), mats.frameMat), isSoftwareGl);
+  const spine = makeShadow(new THREE.Mesh(rBox(0.08, 0.06, 1.06), mats.frameMat), isSoftwareGl);
   spine.position.set(0, 0.12, -0.10);
-  const legF = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.40, 0.065), mats.frameMat), isSoftwareGl);
+  const legF = makeShadow(new THREE.Mesh(rBox(0.32, 0.40, 0.065), mats.frameMat), isSoftwareGl);
   legF.position.set(0, 0.21, 0.34);
-  const legB = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.40, 0.065), mats.frameMat), isSoftwareGl);
+  const legB = makeShadow(new THREE.Mesh(rBox(0.32, 0.40, 0.065), mats.frameMat), isSoftwareGl);
   legB.position.set(0, 0.21, -0.50);
 
-  const pad = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 1.18), mats.leatherMat), isSoftwareGl);
+  const pad = makeShadow(new THREE.Mesh(rBox(0.32, 0.08, 1.18), mats.leatherMat), isSoftwareGl);
   pad.position.set(0, 0.44, -0.10);
-  const backPad = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.075, 0.66), mats.leatherMat), isSoftwareGl);
+  const backPad = makeShadow(new THREE.Mesh(rBox(0.32, 0.075, 0.66), mats.leatherMat), isSoftwareGl);
   backPad.visible = false;
 
   // Barbell upright rack posts (visible on flat barbell bench press!)
   const rackPosts = new THREE.Group();
   for (const sx of [-0.52, 0.52]) {
-    const post = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.24, 0.06), mats.frameMat), isSoftwareGl);
+    const post = makeShadow(new THREE.Mesh(rBox(0.06, 1.24, 0.06), mats.frameMat), isSoftwareGl);
     post.position.set(sx, 0.62, -0.56);
-    const foot = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.04, 0.52), mats.rubberMat), isSoftwareGl);
+    const foot = makeShadow(new THREE.Mesh(rBox(0.10, 0.04, 0.52), mats.rubberMat), isSoftwareGl);
     foot.position.set(sx, 0.02, -0.56);
-    const jHook = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.055, 0.12), mats.accentMat), isSoftwareGl);
+    const jHook = makeShadow(new THREE.Mesh(rBox(0.075, 0.055, 0.12), mats.accentMat), isSoftwareGl);
     jHook.position.set(sx, 1.02, -0.50);
     rackPosts.add(post, foot, jHook);
   }
-  const cross = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.06, 0.06), mats.frameMat), isSoftwareGl);
+  const cross = makeShadow(new THREE.Mesh(rBox(1.06, 0.06, 0.06), mats.frameMat), isSoftwareGl);
   cross.position.set(0, 0.24, -0.56);
   rackPosts.add(cross);
 
@@ -863,20 +870,20 @@ export function buildPecDeckMachine(
   const group = new THREE.Group();
 
   // Floor base & rubber feet
-  const baseSpine = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.06, 1.06), mats.frameMat), isSoftwareGl);
+  const baseSpine = makeShadow(new THREE.Mesh(rBox(0.10, 0.06, 1.06), mats.frameMat), isSoftwareGl);
   baseSpine.position.set(0, 0.05, -0.18);
   group.add(baseSpine);
   addFoot(group, 0, -0.68, 0.54, 0.14, mats, isSoftwareGl);
   addFoot(group, 0, 0.28, 0.44, 0.12, mats, isSoftwareGl);
 
   // Rear weight stack tower (z = -0.62)
-  const towerL = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.065, 1.88, 0.065), mats.frameMat), isSoftwareGl);
+  const towerL = makeShadow(new THREE.Mesh(rBox(0.065, 1.88, 0.065), mats.frameMat), isSoftwareGl);
   towerL.position.set(-0.22, 0.96, -0.62);
-  const towerR = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.065, 1.88, 0.065), mats.frameMat), isSoftwareGl);
+  const towerR = makeShadow(new THREE.Mesh(rBox(0.065, 1.88, 0.065), mats.frameMat), isSoftwareGl);
   towerR.position.set(0.22, 0.96, -0.62);
-  const topCap = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.08, 0.34), mats.frameMat), isSoftwareGl);
+  const topCap = makeShadow(new THREE.Mesh(rBox(0.54, 0.08, 0.34), mats.frameMat), isSoftwareGl);
   topCap.position.set(0, 1.92, -0.58);
-  const capTrim = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.018, 0.35), mats.accentMat);
+  const capTrim = new THREE.Mesh(rBox(0.54, 0.018, 0.35), mats.accentMat);
   capTrim.position.set(0, 1.955, -0.58);
   group.add(towerL, towerR, topCap, capTrim);
 
@@ -885,18 +892,18 @@ export function buildPecDeckMachine(
   group.add(weightStack.group);
 
   // Seat & tall backrest (seat center at y=0.46, z=0)
-  const seatPost = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.08), mats.frameMat), isSoftwareGl);
+  const seatPost = makeShadow(new THREE.Mesh(rBox(0.08, 0.42, 0.08), mats.frameMat), isSoftwareGl);
   seatPost.position.set(0, 0.24, -0.02);
-  const seatPad = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, 0.38), mats.leatherMat), isSoftwareGl);
+  const seatPad = makeShadow(new THREE.Mesh(rBox(0.36, 0.08, 0.38), mats.leatherMat), isSoftwareGl);
   seatPad.position.set(0, 0.46, 0.02);
-  const backPost = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.88, 0.07), mats.frameMat), isSoftwareGl);
+  const backPost = makeShadow(new THREE.Mesh(rBox(0.07, 0.88, 0.07), mats.frameMat), isSoftwareGl);
   backPost.position.set(0, 0.88, -0.28);
-  const backPad = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.72, 0.08), mats.leatherMat), isSoftwareGl);
+  const backPad = makeShadow(new THREE.Mesh(rBox(0.26, 0.72, 0.08), mats.leatherMat), isSoftwareGl);
   backPad.position.set(0, 0.90, -0.22);
   group.add(seatPost, seatPad, backPost, backPad);
 
   // Overhead pivot crossbar supporting dual swinging fly arms
-  const overheadArm = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.07, 0.76), mats.frameMat), isSoftwareGl);
+  const overheadArm = makeShadow(new THREE.Mesh(rBox(0.10, 0.07, 0.76), mats.frameMat), isSoftwareGl);
   overheadArm.position.set(0, 1.88, -0.26);
   group.add(overheadArm);
 
@@ -905,7 +912,7 @@ export function buildPecDeckMachine(
     pivot.position.set(side * 0.08, 1.84, -0.04);
 
     // Horizontal boom outward
-    const boom = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.055, 0.055), mats.frameMat), isSoftwareGl);
+    const boom = makeShadow(new THREE.Mesh(rBox(0.54, 0.055, 0.055), mats.frameMat), isSoftwareGl);
     boom.position.set(side * 0.26, -0.02, 0.02);
     pivot.add(boom);
 
@@ -954,20 +961,20 @@ export function buildChestPressMachine(
   const group = new THREE.Group();
 
   // Floor frame
-  const baseBeam = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.06, 1.18), mats.frameMat), isSoftwareGl);
+  const baseBeam = makeShadow(new THREE.Mesh(rBox(0.10, 0.06, 1.18), mats.frameMat), isSoftwareGl);
   baseBeam.position.set(0, 0.05, -0.24);
   group.add(baseBeam);
   addFoot(group, 0, -0.74, 0.62, 0.14, mats, isSoftwareGl);
   addFoot(group, 0, 0.30, 0.48, 0.12, mats, isSoftwareGl);
 
   // Rear weight stack tower
-  const towerL = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.82, 0.07), mats.frameMat), isSoftwareGl);
+  const towerL = makeShadow(new THREE.Mesh(rBox(0.07, 1.82, 0.07), mats.frameMat), isSoftwareGl);
   towerL.position.set(-0.26, 0.93, -0.72);
-  const towerR = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.82, 0.07), mats.frameMat), isSoftwareGl);
+  const towerR = makeShadow(new THREE.Mesh(rBox(0.07, 1.82, 0.07), mats.frameMat), isSoftwareGl);
   towerR.position.set(0.26, 0.93, -0.72);
-  const topBeam = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.30), mats.frameMat), isSoftwareGl);
+  const topBeam = makeShadow(new THREE.Mesh(rBox(0.62, 0.08, 0.30), mats.frameMat), isSoftwareGl);
   topBeam.position.set(0, 1.84, -0.68);
-  const topAccent = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.018, 0.31), mats.accentMat);
+  const topAccent = new THREE.Mesh(rBox(0.62, 0.018, 0.31), mats.accentMat);
   topAccent.position.set(0, 1.88, -0.68);
   group.add(towerL, towerR, topBeam, topAccent);
 
@@ -976,20 +983,20 @@ export function buildChestPressMachine(
   group.add(weightStack.group);
 
   // Seat + backrest (reconfigured subtly for shoulder vs chest press)
-  const seatPost = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 0.08), mats.frameMat), isSoftwareGl);
+  const seatPost = makeShadow(new THREE.Mesh(rBox(0.08, 0.44, 0.08), mats.frameMat), isSoftwareGl);
   seatPost.position.set(0, 0.25, -0.02);
-  const seatPad = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.40), mats.leatherMat), isSoftwareGl);
+  const seatPad = makeShadow(new THREE.Mesh(rBox(0.42, 0.08, 0.40), mats.leatherMat), isSoftwareGl);
   seatPad.position.set(0, 0.46, 0.02);
-  const backPost = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.86, 0.07), mats.frameMat), isSoftwareGl);
+  const backPost = makeShadow(new THREE.Mesh(rBox(0.07, 0.86, 0.07), mats.frameMat), isSoftwareGl);
   backPost.position.set(0, 0.84, -0.32);
-  const backPad = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.66, 0.08), mats.leatherMat), isSoftwareGl);
+  const backPad = makeShadow(new THREE.Mesh(rBox(0.36, 0.66, 0.08), mats.leatherMat), isSoftwareGl);
   backPad.position.set(0, 0.86, -0.24);
   group.add(seatPost, seatPad, backPost, backPad);
 
   // Dual pivoting press lever arms (positioned dynamically in applyPose to lock onto wrists)
   const makePressArm = (side: -1 | 1) => {
     const arm = new THREE.Group();
-    const strut = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.72, 0.05), mats.frameMat), isSoftwareGl);
+    const strut = makeShadow(new THREE.Mesh(rBox(0.05, 0.72, 0.05), mats.frameMat), isSoftwareGl);
     strut.position.set(side * 0.04, 0.34, -0.04);
     arm.add(strut);
 
@@ -1035,10 +1042,10 @@ export function buildSmithMachine(
   const xSpan = 0.88;
 
   // Top heavy steel bridge + twin base rails
-  const topBridge = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(xSpan * 2 + 0.14, 0.085, 0.10), mats.frameMat), isSoftwareGl);
+  const topBridge = makeShadow(new THREE.Mesh(rBox(xSpan * 2 + 0.14, 0.085, 0.10), mats.frameMat), isSoftwareGl);
   topBridge.position.set(0, 2.22, -0.04);
   group.add(topBridge);
-  const topAccent = new THREE.Mesh(new THREE.BoxGeometry(xSpan * 1.6, 0.018, 0.11), mats.accentMat);
+  const topAccent = new THREE.Mesh(rBox(xSpan * 1.6, 0.018, 0.11), mats.accentMat);
   topAccent.position.set(0, 2.22, -0.04);
   group.add(topAccent);
 
@@ -1047,7 +1054,7 @@ export function buildSmithMachine(
     addFoot(group, cx, 0, 0.18, 1.18, mats, isSoftwareGl);
 
     // Structural upright post (behind guide rod)
-    const post = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.068, 2.20, 0.068), mats.frameMat), isSoftwareGl);
+    const post = makeShadow(new THREE.Mesh(rBox(0.068, 2.20, 0.068), mats.frameMat), isSoftwareGl);
     post.position.set(cx, 1.12, -0.14);
     group.add(post);
 
@@ -1058,7 +1065,7 @@ export function buildSmithMachine(
 
     // Safety hook pin rail teeth
     for (let y = 0.54; y <= 1.84; y += 0.26) {
-      const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.024, 0.07), mats.accentMat);
+      const tooth = new THREE.Mesh(rBox(0.032, 0.024, 0.07), mats.accentMat);
       tooth.position.set(cx - side * 0.035, y, -0.07);
       group.add(tooth);
     }
@@ -1101,16 +1108,16 @@ export function buildSmithMachine(
 
   // Optional tucked incline bench inside Smith Machine (+0.65 tilts head/-Z end UP behind torso!)
   const benchGroup = new THREE.Group();
-  const bSpine = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.96), mats.frameMat), isSoftwareGl);
+  const bSpine = makeShadow(new THREE.Mesh(rBox(0.08, 0.06, 0.96), mats.frameMat), isSoftwareGl);
   bSpine.position.set(0, 0.12, 0.06);
-  const bSeat = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.42), mats.leatherMat), isSoftwareGl);
+  const bSeat = makeShadow(new THREE.Mesh(rBox(0.32, 0.08, 0.42), mats.leatherMat), isSoftwareGl);
   bSeat.position.set(0, 0.42, 0.24);
-  const bBack = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.075, 0.68), mats.leatherMat), isSoftwareGl);
+  const bBack = makeShadow(new THREE.Mesh(rBox(0.32, 0.075, 0.68), mats.leatherMat), isSoftwareGl);
   bBack.position.set(0, 0.66, -0.17);
   bBack.rotation.x = 0.65;
-  const bLegF = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.38, 0.06), mats.frameMat), isSoftwareGl);
+  const bLegF = makeShadow(new THREE.Mesh(rBox(0.30, 0.38, 0.06), mats.frameMat), isSoftwareGl);
   bLegF.position.set(0, 0.20, 0.36);
-  const bLegB = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.46, 0.06), mats.frameMat), isSoftwareGl);
+  const bLegB = makeShadow(new THREE.Mesh(rBox(0.30, 0.46, 0.06), mats.frameMat), isSoftwareGl);
   bLegB.position.set(0, 0.24, -0.34);
   benchGroup.add(bSpine, bSeat, bBack, bLegF, bLegB);
   benchGroup.visible = false;
@@ -1126,35 +1133,35 @@ export function buildPreacherBench(
 ): PreacherBenchRig {
   const group = new THREE.Group();
 
-  const base = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.055, 0.86), mats.frameMat), isSoftwareGl);
+  const base = makeShadow(new THREE.Mesh(rBox(0.56, 0.055, 0.86), mats.frameMat), isSoftwareGl);
   base.position.set(0, 0.04, 0.04);
   group.add(base);
   addFoot(group, 0, -0.34, 0.60, 0.10, mats, isSoftwareGl);
   addFoot(group, 0, 0.42, 0.60, 0.10, mats, isSoftwareGl);
 
   // Seated cushion (athlete sits at z = -0.20)
-  const seatPost = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.44, 0.07), mats.frameMat), isSoftwareGl);
+  const seatPost = makeShadow(new THREE.Mesh(rBox(0.07, 0.44, 0.07), mats.frameMat), isSoftwareGl);
   seatPost.position.set(0, 0.24, -0.20);
-  const seatPad = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, 0.32), mats.leatherMat), isSoftwareGl);
+  const seatPad = makeShadow(new THREE.Mesh(rBox(0.36, 0.08, 0.32), mats.leatherMat), isSoftwareGl);
   seatPad.position.set(0, 0.44, -0.20);
   group.add(seatPost, seatPad);
 
   // Front angled arm support pad (normal faces UP & FORWARD under the athlete's triceps!)
-  const padPost = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.78, 0.07), mats.frameMat), isSoftwareGl);
+  const padPost = makeShadow(new THREE.Mesh(rBox(0.07, 0.78, 0.07), mats.frameMat), isSoftwareGl);
   padPost.position.set(0, 0.41, 0.24);
-  const armPad = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.08, 0.36), mats.leatherMat), isSoftwareGl);
+  const armPad = makeShadow(new THREE.Mesh(rBox(0.56, 0.08, 0.36), mats.leatherMat), isSoftwareGl);
   armPad.position.set(0, 0.81, 0.20);
   armPad.rotation.x = 0.62;
-  const padTrim = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.086, 0.025), mats.accentMat);
+  const padTrim = new THREE.Mesh(rBox(0.56, 0.086, 0.025), mats.accentMat);
   padTrim.position.set(0, 0.91, 0.06);
   padTrim.rotation.x = 0.62;
   group.add(padPost, armPad, padTrim);
 
   // Front catch cradles
   for (const sx of [-0.24, 0.24]) {
-    const rack = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.62, 0.04), mats.chromeMat), isSoftwareGl);
+    const rack = makeShadow(new THREE.Mesh(rBox(0.04, 0.62, 0.04), mats.chromeMat), isSoftwareGl);
     rack.position.set(sx, 0.34, 0.42);
-    const hook = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.09), mats.accentMat);
+    const hook = new THREE.Mesh(rBox(0.05, 0.03, 0.09), mats.accentMat);
     hook.position.set(sx, 0.64, 0.40);
     group.add(rack, hook);
   }
@@ -1172,21 +1179,21 @@ export function buildRomanChair(
   // Wide floor stabilizer feet
   addFoot(group, 0, -0.44, 0.72, 0.12, mats, isSoftwareGl);
   addFoot(group, 0, 0.44, 0.72, 0.12, mats, isSoftwareGl);
-  const baseRail = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.92), mats.frameMat), isSoftwareGl);
+  const baseRail = makeShadow(new THREE.Mesh(rBox(0.09, 0.06, 0.92), mats.frameMat), isSoftwareGl);
   baseRail.position.set(0, 0.05, 0);
   group.add(baseRail);
 
   // Angled central spine rising toward hip pad
-  const spine = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.86, 0.08), mats.frameMat), isSoftwareGl);
+  const spine = makeShadow(new THREE.Mesh(rBox(0.08, 0.86, 0.08), mats.frameMat), isSoftwareGl);
   spine.position.set(0, 0.39, -0.06);
   spine.rotation.x = 0.72;
   group.add(spine);
 
   // Twin hip support cushions (positioned cleanly UNDER pelvis/upper thighs so torso hinges clear!)
-  const hipPad = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.085, 0.30), mats.leatherMat), isSoftwareGl);
+  const hipPad = makeShadow(new THREE.Mesh(rBox(0.42, 0.085, 0.30), mats.leatherMat), isSoftwareGl);
   hipPad.position.set(0, 0.59, -0.10);
   hipPad.rotation.x = -0.76;
-  const hipTrim = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.09, 0.022), mats.accentMat);
+  const hipTrim = new THREE.Mesh(rBox(0.42, 0.09, 0.022), mats.accentMat);
   hipTrim.position.set(0, 0.69, 0.0);
   hipTrim.rotation.x = -0.76;
   group.add(hipPad, hipTrim);
@@ -1200,7 +1207,7 @@ export function buildRomanChair(
   }
 
   // Footplate & ankle roller pads at rear (z = -0.34)
-  const footplate = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.04, 0.24), mats.ironMat), isSoftwareGl);
+  const footplate = makeShadow(new THREE.Mesh(rBox(0.46, 0.04, 0.24), mats.ironMat), isSoftwareGl);
   footplate.position.set(0, 0.14, -0.36);
   footplate.rotation.x = 0.58;
   group.add(footplate);
@@ -1226,26 +1233,26 @@ export function buildSeatedCalfMachine(
 
   addFoot(group, 0, -0.28, 0.56, 0.12, mats, isSoftwareGl);
   addFoot(group, 0, 0.42, 0.56, 0.12, mats, isSoftwareGl);
-  const baseSpine = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.76), mats.frameMat), isSoftwareGl);
+  const baseSpine = makeShadow(new THREE.Mesh(rBox(0.09, 0.06, 0.76), mats.frameMat), isSoftwareGl);
   baseSpine.position.set(0, 0.05, 0.07);
   group.add(baseSpine);
 
   // Seat cushion (athlete sits at z = -0.18)
-  const seatPost = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.46, 0.08), mats.frameMat), isSoftwareGl);
+  const seatPost = makeShadow(new THREE.Mesh(rBox(0.08, 0.46, 0.08), mats.frameMat), isSoftwareGl);
   seatPost.position.set(0, 0.26, -0.18);
-  const seatPad = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, 0.34), mats.leatherMat), isSoftwareGl);
+  const seatPad = makeShadow(new THREE.Mesh(rBox(0.36, 0.08, 0.34), mats.leatherMat), isSoftwareGl);
   seatPad.position.set(0, 0.48, -0.18);
   group.add(seatPost, seatPad);
 
   // Raised steel foot ledge (toes press here at z = 0.28)
-  const footBar = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.10, 0.12), mats.ironMat), isSoftwareGl);
+  const footBar = makeShadow(new THREE.Mesh(rBox(0.46, 0.10, 0.12), mats.ironMat), isSoftwareGl);
   footBar.position.set(0, 0.08, 0.34);
-  const footTrim = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.018, 0.125), mats.accentMat);
+  const footTrim = new THREE.Mesh(rBox(0.46, 0.018, 0.125), mats.accentMat);
   footTrim.position.set(0, 0.132, 0.34);
   group.add(footBar, footTrim);
 
   // Front pivot post for knee-pad lever arm
-  const frontPost = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.58, 0.08), mats.frameMat), isSoftwareGl);
+  const frontPost = makeShadow(new THREE.Mesh(rBox(0.08, 0.58, 0.08), mats.frameMat), isSoftwareGl);
   frontPost.position.set(0, 0.32, 0.46);
   group.add(frontPost);
 
@@ -1253,7 +1260,7 @@ export function buildSeatedCalfMachine(
   const leverPivot = new THREE.Group();
   leverPivot.position.set(0, 0.58, 0.46);
 
-  const arm = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.42), mats.frameMat), isSoftwareGl);
+  const arm = makeShadow(new THREE.Mesh(rBox(0.06, 0.06, 0.42), mats.frameMat), isSoftwareGl);
   arm.position.set(0, 0, -0.18);
   leverPivot.add(arm);
 
@@ -1297,20 +1304,20 @@ export function buildHipAbductorMachine(
 ): HipAbductorRig {
   const group = new THREE.Group();
 
-  const base = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.055, 0.96), mats.frameMat), isSoftwareGl);
+  const base = makeShadow(new THREE.Mesh(rBox(0.64, 0.055, 0.96), mats.frameMat), isSoftwareGl);
   base.position.set(0, 0.04, 0.16);
   group.add(base);
   addFoot(group, 0, -0.32, 0.66, 0.12, mats, isSoftwareGl);
   addFoot(group, 0, 0.62, 0.66, 0.12, mats, isSoftwareGl);
 
   // Front weight stack housing (in front of seated athlete at z = 0.66)
-  const towerL = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.38, 0.06), mats.frameMat), isSoftwareGl);
+  const towerL = makeShadow(new THREE.Mesh(rBox(0.06, 1.38, 0.06), mats.frameMat), isSoftwareGl);
   towerL.position.set(-0.22, 0.72, 0.66);
-  const towerR = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.38, 0.06), mats.frameMat), isSoftwareGl);
+  const towerR = makeShadow(new THREE.Mesh(rBox(0.06, 1.38, 0.06), mats.frameMat), isSoftwareGl);
   towerR.position.set(0.22, 0.72, 0.66);
-  const cap = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.065, 0.24), mats.frameMat), isSoftwareGl);
+  const cap = makeShadow(new THREE.Mesh(rBox(0.52, 0.065, 0.24), mats.frameMat), isSoftwareGl);
   cap.position.set(0, 1.42, 0.66);
-  const capTrim = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.016, 0.25), mats.accentMat);
+  const capTrim = new THREE.Mesh(rBox(0.52, 0.016, 0.25), mats.accentMat);
   capTrim.position.set(0, 1.455, 0.66);
   group.add(towerL, towerR, cap, capTrim);
 
@@ -1320,13 +1327,13 @@ export function buildHipAbductorMachine(
   group.add(weightStack.group);
 
   // Seat + backrest + side handles
-  const seatPost = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 0.08), mats.frameMat), isSoftwareGl);
+  const seatPost = makeShadow(new THREE.Mesh(rBox(0.08, 0.44, 0.08), mats.frameMat), isSoftwareGl);
   seatPost.position.set(0, 0.25, -0.06);
-  const seatPad = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 0.36), mats.leatherMat), isSoftwareGl);
+  const seatPad = makeShadow(new THREE.Mesh(rBox(0.38, 0.08, 0.36), mats.leatherMat), isSoftwareGl);
   seatPad.position.set(0, 0.46, -0.04);
-  const backPost = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.68, 0.07), mats.frameMat), isSoftwareGl);
+  const backPost = makeShadow(new THREE.Mesh(rBox(0.07, 0.68, 0.07), mats.frameMat), isSoftwareGl);
   backPost.position.set(0, 0.76, -0.30);
-  const backPad = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.50, 0.08), mats.leatherMat), isSoftwareGl);
+  const backPad = makeShadow(new THREE.Mesh(rBox(0.34, 0.50, 0.08), mats.leatherMat), isSoftwareGl);
   backPad.position.set(0, 0.80, -0.24);
   group.add(seatPost, seatPad, backPost, backPad);
 
@@ -1341,15 +1348,15 @@ export function buildHipAbductorMachine(
   const makeLegArm = (side: -1 | 1) => {
     const pivot = new THREE.Group();
     pivot.position.set(side * 0.08, 0.48, 0.02);
-    const bar = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.045, 0.42), mats.chromeMat), isSoftwareGl);
+    const bar = makeShadow(new THREE.Mesh(rBox(0.04, 0.045, 0.42), mats.chromeMat), isSoftwareGl);
     bar.position.set(side * 0.08, 0.02, 0.22);
     pivot.add(bar);
 
-    const thighPad = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.16, 0.22), mats.leatherMat), isSoftwareGl);
+    const thighPad = makeShadow(new THREE.Mesh(rBox(0.07, 0.16, 0.22), mats.leatherMat), isSoftwareGl);
     thighPad.position.set(side * 0.12, 0.04, 0.34);
     pivot.add(thighPad);
 
-    const footrest = makeShadow(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 0.16), mats.ironMat), isSoftwareGl);
+    const footrest = makeShadow(new THREE.Mesh(rBox(0.14, 0.03, 0.16), mats.ironMat), isSoftwareGl);
     footrest.position.set(side * 0.08, -0.36, 0.40);
     pivot.add(footrest);
 

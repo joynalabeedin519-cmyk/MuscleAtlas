@@ -5,6 +5,8 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { Download, Pause, Play, RotateCcw } from "lucide-react";
 import { AnimationMotionId, Exercise, Language } from "../types";
 import { getPosePair3D, MachineKind, MuscleHighlight, Pose3D, Vec3Tuple } from "./threePoses";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { buildEcorcheRig } from "./threeEcorcheRig";
 import {
   buildBenchRackRig,
   buildCableRowMachine,
@@ -217,12 +219,19 @@ function alignLimbOriented(
   mesh: THREE.Object3D,
   a: THREE.Vector3,
   b: THREE.Vector3,
-  frontHint: THREE.Vector3
+  frontHint: THREE.Vector3,
+  padA = 0,
+  padB = 0
 ) {
-  _vMid.addVectors(a, b).multiplyScalar(0.5);
   _hY.subVectors(b, a);
-  const len = Math.max(0.01, _hY.length());
-  _hY.divideScalar(len);
+  const rawLen = Math.max(0.01, _hY.length());
+  _hY.divideScalar(rawLen);
+
+  // Offset midpoint & expand total span by fixed metric joint-overlap pads (padA, padB)
+  // so rounded hemispherical limb domes nest smoothly inside hips, knees, elbows, shoulders & neck!
+  const shift = (padB - padA) * 0.5;
+  _vMid.addVectors(a, b).multiplyScalar(0.5).addScaledVector(_hY, shift);
+  const totalLen = Math.max(0.02, rawLen + padA + padB);
 
   // Project frontHint perpendicular to _hY
   _hZ.copy(frontHint);
@@ -241,7 +250,7 @@ function alignLimbOriented(
   _basis.makeBasis(_hX, _hY, _hZ);
   mesh.position.copy(_vMid);
   mesh.quaternion.setFromRotationMatrix(_basis);
-  mesh.scale.set(1, len, 1);
+  mesh.scale.set(1, totalLen, 1);
 }
 
 /** Orthonormal torso basis from hip/shoulder landmarks + optional facing hint */
@@ -289,65 +298,52 @@ function orientHand(
   handObj.quaternion.setFromRotationMatrix(_basis);
 }
 
-/** Smooth organic unit-height LatheGeometry profile (y in [-0.5, +0.5]) */
-function createOrganicLimbGeo(
-  radii: Array<[number, number]>,
-  segments = 28
-): THREE.LatheGeometry {
-  const pts = radii.map(([r, y]) => new THREE.Vector2(r, y));
-  const geo = new THREE.LatheGeometry(pts, segments);
-  geo.computeVertexNormals();
-  return geo;
-}
-
-/** Procedural rubber-grain gym mat floor texture */
-function createRubberFloorTexture(maxAnisotropy: number): THREE.CanvasTexture {
+/** Procedural sleek matte-black studio gradient backdrop dome texture */
+function createStudioDomeTexture(): THREE.CanvasTexture {
   const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 256;
+  c.width = 64;
+  c.height = 512;
   const ctx = c.getContext("2d");
   if (ctx) {
-    ctx.fillStyle = "#12151C";
-    ctx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 3600; i++) {
-      const x = (Math.sin(i * 12.9898) * 43758.5453) % 1;
-      const y = (Math.sin(i * 78.233) * 19341.1234) % 1;
-      ctx.fillStyle = i % 3 === 0 ? "rgba(255,255,255,0.032)" : "rgba(0,0,0,0.22)";
-      ctx.fillRect(Math.abs(x) * 256, Math.abs(y) * 256, 2, 2);
-    }
-    ctx.strokeStyle = "rgba(148,163,184,0.06)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, 254, 254);
+    const grad = ctx.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0.0, "#040406");
+    grad.addColorStop(0.32, "#07070a");
+    grad.addColorStop(0.5, "#0d0d12");
+    grad.addColorStop(0.68, "#07070a");
+    grad.addColorStop(1.0, "#030305");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 512);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(8, 8);
-  tex.anisotropy = maxAnisotropy;
   return tex;
 }
 
-/** Subtle satin micro-weave bump map for smooth anatomical skin/suit finish */
-function createSuitBumpTexture(): THREE.CanvasTexture {
+/** Smooth matte-black studio floor texture fading cleanly to transparent black edge */
+function createStudioFloorTexture(maxAnisotropy: number): THREE.CanvasTexture {
   const c = document.createElement("canvas");
-  c.width = 128;
-  c.height = 128;
+  c.width = 512;
+  c.height = 512;
   const ctx = c.getContext("2d");
   if (ctx) {
-    ctx.fillStyle = "#808080";
-    ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = "#878787";
-    for (let y = 0; y < 128; y += 4) {
-      for (let x = y % 8 === 0 ? 0 : 2; x < 128; x += 4) {
-        ctx.fillRect(x, y, 2, 2);
-      }
+    ctx.clearRect(0, 0, 512, 512);
+    const grad = ctx.createRadialGradient(256, 256, 16, 256, 256, 250);
+    grad.addColorStop(0.0, "rgba(24, 24, 30, 0.96)");
+    grad.addColorStop(0.32, "rgba(13, 13, 18, 0.9)");
+    grad.addColorStop(0.64, "rgba(6, 6, 9, 0.55)");
+    grad.addColorStop(1.0, "rgba(4, 4, 6, 0.0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 1800; i++) {
+      const x = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+      const y = (Math.sin(i * 78.233) * 19341.1234) % 1;
+      ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.012)" : "rgba(0,0,0,0.08)";
+      ctx.fillRect(Math.abs(x) * 512, Math.abs(y) * 512, 2, 2);
     }
   }
   const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(6, 6);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
   return tex;
 }
 
@@ -360,21 +356,6 @@ function detectSoftwareGl(): boolean {
   const gpu = String(gl.getParameter(param));
   gl.getExtension("WEBGL_lose_context")?.loseContext();
   return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-}
-
-interface FingerRig {
-  basePivot: THREE.Group;
-  midPivot: THREE.Group;
-  tipPivot: THREE.Group;
-}
-
-interface SculptedHandRig {
-  root: THREE.Group;
-  wristAnchor: THREE.Object3D;
-  fingers: FingerRig[];
-  thumbBase: THREE.Group;
-  thumbTip: THREE.Group;
-  applyCurl: (grip: GripMode) => void;
 }
 
 export const ExerciseAnimator: React.FC<ExerciseAnimatorProps> = ({ exercise, language }) => {
@@ -457,8 +438,8 @@ export const ExerciseAnimator: React.FC<ExerciseAnimatorProps> = ({ exercise, la
     };
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b0d12);
-    scene.fog = new THREE.Fog(0x0b0d12, 7.0, 16);
+    scene.background = new THREE.Color(0x050507);
+    scene.fog = new THREE.Fog(0x050507, 8.2, 20.0);
 
     const camera = new THREE.PerspectiveCamera(39, width / height, 0.1, 45);
     const [initPose] = getPosePair3D(stateRef.current.motionId);
@@ -482,7 +463,7 @@ export const ExerciseAnimator: React.FC<ExerciseAnimatorProps> = ({ exercise, la
     }
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.26;
+    renderer.toneMappingExposure = 1.18;
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = !isSoftwareGl;
@@ -500,12 +481,27 @@ export const ExerciseAnimator: React.FC<ExerciseAnimatorProps> = ({ exercise, la
     scene.environment = envTex;
     pmrem.dispose();
 
-    // Sculptural 3-Point Dark Studio Lighting (warm key + cool rim so EVERY muscle contour pops)
-    const hemi = new THREE.HemisphereLight(0xe2e8f0, 0x111827, 0.96);
+    // Seamless Royal-Plum Studio Cyclorama Backdrop Dome
+    const domeTex = regTex(createStudioDomeTexture());
+    const studioDome = new THREE.Mesh(
+      regGeo(new THREE.SphereGeometry(18, 32, 24)),
+      regMat(
+        new THREE.MeshBasicMaterial({
+          map: domeTex,
+          side: THREE.BackSide,
+          fog: false,
+          depthWrite: false,
+        })
+      )
+    );
+    scene.add(studioDome);
+
+    // Dramatic ZBrush sculptural 3-point gallery lighting + rim edges for razor-deep 3D muscle crevices
+    const hemi = new THREE.HemisphereLight(0xf2f5fc, 0x101218, 0.58);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfff6ed, 2.55);
-    keyLight.position.set(3.4, 5.6, 4.5);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 3.15);
+    keyLight.position.set(3.2, 5.2, 4.4);
     keyLight.castShadow = !isSoftwareGl;
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.camera.left = -2.8;
@@ -518,55 +514,63 @@ export const ExerciseAnimator: React.FC<ExerciseAnimatorProps> = ({ exercise, la
     keyLight.shadow.normalBias = 0.02;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 1.65);
-    rimLight.position.set(-3.8, 3.6, -3.4);
+    const rimLight = new THREE.DirectionalLight(0xffffff, 2.7);
+    rimLight.position.set(-3.6, 3.6, -2.8);
     scene.add(rimLight);
 
-    const sideFill = new THREE.DirectionalLight(0xcbd5e1, 0.72);
-    sideFill.position.set(-3.0, 2.2, 2.8);
-    scene.add(sideFill);
+    const rightRim = new THREE.DirectionalLight(0xdbe3f2, 1.85);
+    rightRim.position.set(3.6, 2.8, -2.8);
+    scene.add(rightRim);
 
-    const crimsonFill = new THREE.PointLight(0xc9a474, 0.9, 5.5, 2);
-    crimsonFill.position.set(0.6, 1.5, 2.1);
-    scene.add(crimsonFill);
+    const frontBounce = new THREE.PointLight(0xffffff, 0.72, 6.2, 2);
+    frontBounce.position.set(0.35, 1.55, 2.3);
+    scene.add(frontBounce);
 
-    // Controls
+    // Subtle upward under-fill light so orbiting underneath the character shows crisp sculpted detail
+    const underFill = new THREE.DirectionalLight(0xdce3ef, 0.65);
+    underFill.position.set(0.0, -3.5, 1.8);
+    scene.add(underFill);
+
+    // Full unobstructed spherical 360° OrbitControls (including underneath!)
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(...initCam.target);
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.06;
     controls.enablePan = false;
-    controls.minDistance = 0.65;
-    controls.maxDistance = 7.6;
-    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.rotateSpeed = 0.85;
+    controls.minDistance = 0.5;
+    controls.maxDistance = 8.5;
+    controls.minPolarAngle = 0.08;
+    controls.maxPolarAngle = Math.PI * 0.96;
     controls.addEventListener("start", () => {
       stateRef.current.transitioningCam = false;
     });
     controls.update();
 
-    // Procedural Textured Rubber Gym Floor
-    const floorTex = regTex(createRubberFloorTexture(renderer.capabilities.getMaxAnisotropy()));
-    const suitBumpTex = regTex(createSuitBumpTexture());
+    // Matte-Black Studio Floor (single-sided FrontSide so orbiting underneath is 100% unobstructed!)
+    const floorTex = regTex(createStudioFloorTexture(renderer.capabilities.getMaxAnisotropy()));
     const floorMat = regMat(
       new THREE.MeshStandardMaterial({
         map: floorTex,
-        roughness: 0.88,
-        metalness: 0.08,
+        transparent: true,
+        roughness: 0.84,
+        metalness: 0.1,
+        side: THREE.FrontSide,
       })
     );
-    const floorGeo = regGeo(new THREE.CircleGeometry(8.5, 64));
+    const floorGeo = regGeo(new THREE.CircleGeometry(7.2, 64));
     const floor = new THREE.Mesh(floorGeo, floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const ringGeo = regGeo(new THREE.RingGeometry(1.52, 1.55, 72));
+    const ringGeo = regGeo(new THREE.RingGeometry(1.54, 1.56, 72));
     const ringMat = regMat(
       new THREE.MeshBasicMaterial({
-        color: 0x334155,
-        side: THREE.DoubleSide,
+        color: 0xffffff,
+        side: THREE.FrontSide,
         transparent: true,
-        opacity: 0.48,
+        opacity: 0.09,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
@@ -577,28 +581,25 @@ export const ExerciseAnimator: React.FC<ExerciseAnimatorProps> = ({ exercise, la
     ring.position.y = 0.008;
     scene.add(ring);
 
-    const grid = new THREE.GridHelper(12, 24, 0x243044, 0x151923);
-    grid.position.y = 0.004;
-    scene.add(grid);
-
-    // Contact shadow plane
+    // Contact shadow plane (single-sided so looking up from underneath is completely clear)
     const shadowCanvas = document.createElement("canvas");
     shadowCanvas.width = 128;
     shadowCanvas.height = 128;
     const sctx = shadowCanvas.getContext("2d");
     if (sctx) {
       const grad = sctx.createRadialGradient(64, 64, 10, 64, 64, 62);
-      grad.addColorStop(0, "rgba(0,0,0,0.68)");
+      grad.addColorStop(0, "rgba(0,0,0,0.75)");
       grad.addColorStop(1, "rgba(0,0,0,0)");
       sctx.fillStyle = grad;
       sctx.fillRect(0, 0, 128, 128);
     }
     const shadowTex = regTex(new THREE.CanvasTexture(shadowCanvas));
     const contactShadow = new THREE.Mesh(
-      regGeo(new THREE.PlaneGeometry(1.5, 1.5)),
+      regGeo(new THREE.PlaneGeometry(1.6, 1.6)),
       regMat(
         new THREE.MeshBasicMaterial({
           map: shadowTex,
+          side: THREE.FrontSide,
           transparent: true,
           depthWrite: false,
           opacity: 0.72,
@@ -609,183 +610,76 @@ export const ExerciseAnimator: React.FC<ExerciseAnimatorProps> = ({ exercise, la
     contactShadow.position.y = 0.012;
     scene.add(contactShadow);
 
-    // ── Smooth Satin Stylized 3D-Cartoon Anatomy Materials ─────
-    // Deep recessed base frame so every plump rounded muscle belly pops with soft contrast
-    const coreMat = regMat(
-      new THREE.MeshPhysicalMaterial({
-        color: 0x1b212c,
-        roughness: 0.56,
-        metalness: 0.14,
-        clearcoat: 0.08,
-        clearcoatRoughness: 0.62,
-        bumpMap: suitBumpTex,
-        bumpScale: 0.0014,
-      })
-    );
-    // Smooth plump resting muscles with subtle satin cartoon sheen
-    const muscleMat = regMat(
-      new THREE.MeshPhysicalMaterial({
-        color: 0x3f4e67,
-        roughness: 0.34,
-        metalness: 0.08,
-        clearcoat: 0.16,
-        clearcoatRoughness: 0.46,
-        bumpMap: suitBumpTex,
-        bumpScale: 0.0012,
-      })
-    );
-    // Smooth warm sand-bronze active target muscle material
-    const activeMat = regMat(
-      new THREE.MeshPhysicalMaterial({
-        color: 0xd8b480,
-        emissive: 0x7c592d,
-        emissiveIntensity: 0.42,
-        roughness: 0.3,
-        metalness: 0.12,
-        clearcoat: 0.22,
-        clearcoatRoughness: 0.4,
-      })
-    );
-    const headMat = regMat(
-      new THREE.MeshPhysicalMaterial({
-        color: 0x45546d,
-        roughness: 0.34,
-        metalness: 0.08,
-        clearcoat: 0.18,
-        clearcoatRoughness: 0.42,
-      })
-    );
-    const hairCapMat = regMat(
-      new THREE.MeshPhysicalMaterial({
-        color: 0x171b24,
-        roughness: 0.48,
-        metalness: 0.18,
-        clearcoat: 0.12,
-        clearcoatRoughness: 0.52,
-      })
-    );
-    const shortsMat = regMat(
-      new THREE.MeshPhysicalMaterial({
-        color: 0x1f2633,
-        roughness: 0.68,
-        metalness: 0.08,
-        clearcoat: 0.06,
-        clearcoatRoughness: 0.72,
-      })
-    );
-    const jointMat = regMat(
-      new THREE.MeshStandardMaterial({
-        color: 0x181f2a,
-        roughness: 0.34,
-        metalness: 0.42,
-      })
-    );
-    const handPalmMat = regMat(
-      new THREE.MeshPhysicalMaterial({
-        color: 0x526179,
-        roughness: 0.4,
-        metalness: 0.08,
-        clearcoat: 0.1,
-        clearcoatRoughness: 0.55,
-      })
-    );
-    const fingerMat = regMat(
-      new THREE.MeshStandardMaterial({
-        color: 0xe2e8f0,
-        roughness: 0.34,
-        metalness: 0.08,
-      })
-    );
-    const thumbMat = regMat(
-      new THREE.MeshStandardMaterial({
-        color: 0x8ca6c2,
-        emissive: 0x2f435a,
-        emissiveIntensity: 0.24,
-        roughness: 0.32,
-        metalness: 0.12,
-      })
-    );
-    const shoeMat = regMat(
-      new THREE.MeshPhysicalMaterial({
-        color: 0x1c222e,
-        roughness: 0.42,
-        metalness: 0.16,
-        clearcoat: 0.12,
-        clearcoatRoughness: 0.5,
-      })
-    );
-    const soleMat = regMat(
-      new THREE.MeshStandardMaterial({
-        color: 0xe2e8f0,
-        roughness: 0.64,
-        metalness: 0.04,
-      })
-    );
+    // Sleek Dark Slate-Graphite Gym Equipment + Brushed Silver Guide Rods + Warm Glowing Gold Grips
     const frameMat = regMat(
       new THREE.MeshStandardMaterial({
-        color: 0x1c212b,
-        roughness: 0.48,
-        metalness: 0.68,
+        color: 0x262932,
+        roughness: 0.42,
+        metalness: 0.72,
       })
     );
     const chromeMat = regMat(
       new THREE.MeshStandardMaterial({
-        color: 0xe2e8f0,
-        roughness: 0.15,
-        metalness: 0.94,
+        color: 0xe6e8f2,
+        roughness: 0.18,
+        metalness: 0.92,
       })
     );
     const ironMat = regMat(
       new THREE.MeshStandardMaterial({
-        color: 0x161920,
-        roughness: 0.56,
-        metalness: 0.76,
+        color: 0x343844,
+        roughness: 0.46,
+        metalness: 0.78,
       })
     );
     const leatherMat = regMat(
       new THREE.MeshStandardMaterial({
-        color: 0x1b1e26,
-        roughness: 0.78,
-        metalness: 0.06,
+        color: 0x181920,
+        roughness: 0.68,
+        metalness: 0.08,
       })
     );
     const rubberMat = regMat(
       new THREE.MeshStandardMaterial({
-        color: 0x111318,
-        roughness: 0.9,
-        metalness: 0.05,
+        color: 0x111217,
+        roughness: 0.88,
+        metalness: 0.06,
       })
     );
     const cableMat = regMat(
       new THREE.MeshStandardMaterial({
-        color: 0x94a3b8,
-        roughness: 0.32,
-        metalness: 0.85,
+        color: 0xfde68a,
+        emissive: 0x92400e,
+        emissiveIntensity: 0.32,
+        roughness: 0.28,
+        metalness: 0.72,
       })
     );
     const accentMat = regMat(
       new THREE.MeshStandardMaterial({
-        color: 0xc9a474,
-        roughness: 0.4,
-        metalness: 0.3,
+        color: 0xfbbf24,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.55,
+        roughness: 0.3,
+        metalness: 0.36,
       })
     );
     const pinMat = regMat(
       new THREE.MeshStandardMaterial({
-        color: 0xd8b888,
-        emissive: 0x6f5129,
-        emissiveIntensity: 0.36,
-        roughness: 0.3,
+        color: 0xfef08a,
+        emissive: 0xca8a04,
+        emissiveIntensity: 0.65,
+        roughness: 0.28,
         metalness: 0.38,
       })
     );
     const bandMat = regMat(
       new THREE.MeshStandardMaterial({
-        color: 0x8ca6c2,
-        emissive: 0x2f435a,
-        emissiveIntensity: 0.24,
-        roughness: 0.42,
-        metalness: 0.12,
+        color: 0xfbbf24,
+        emissive: 0xb45309,
+        emissiveIntensity: 0.45,
+        roughness: 0.36,
+        metalness: 0.16,
       })
     );
 
@@ -808,633 +702,34 @@ export const ExerciseAnimator: React.FC<ExerciseAnimatorProps> = ({ exercise, la
 
     const cylUnit = regGeo(new THREE.CylinderGeometry(1, 1, 1, 24));
 
-    // Smooth organic Lathe geometries for seamless sculpted limbs
-    const upperArmCoreGeo = regGeo(
-      createOrganicLimbGeo(
-        [
-          [0.036, -0.5],
-          [0.041, -0.35],
-          [0.044, 0.0],
-          [0.046, 0.35],
-          [0.04, 0.5],
-        ],
-        28
-      )
-    );
-    const forearmCoreGeo = regGeo(
-      createOrganicLimbGeo(
-        [
-          [0.025, -0.5],
-          [0.028, -0.3],
-          [0.036, 0.05],
-          [0.043, 0.34],
-          [0.037, 0.5],
-        ],
-        28
-      )
-    );
-    const thighCoreGeo = regGeo(
-      createOrganicLimbGeo(
-        [
-          [0.048, -0.5],
-          [0.058, -0.3],
-          [0.068, 0.05],
-          [0.076, 0.35],
-          [0.068, 0.5],
-        ],
-        28
-      )
-    );
-    const calfCoreGeo = regGeo(
-      createOrganicLimbGeo(
-        [
-          [0.03, -0.5],
-          [0.033, -0.22],
-          [0.044, 0.14],
-          [0.046, 0.36],
-          [0.041, 0.5],
-        ],
-        28
-      )
-    );
-    const torsoLatheGeo = regGeo(
-      createOrganicLimbGeo(
-        [
-          [0.108, -0.23],
-          [0.118, -0.14],
-          [0.128, -0.02],
-          [0.146, 0.1],
-          [0.158, 0.19],
-          [0.132, 0.25],
-          [0.078, 0.28],
-        ],
-        32
-      )
-    );
-
-    // ── Detailed Stylized 3D-Cartoon Athletic Character ───────
-    const athlete = new THREE.Group();
-    scene.add(athlete);
-
-    // Stylized Head: smooth cranium + sculpted jaw/chin + brow ridge + visor + sand-bronze brow strip + ears + athletic hair crown
-    const headGroup = new THREE.Group();
-    const cranium = cast(new THREE.Mesh(regGeo(new THREE.SphereGeometry(0.104, 36, 26)), headMat));
-    cranium.scale.set(0.89, 1.06, 0.96);
-    headGroup.add(cranium);
-
-    const jaw = cast(new THREE.Mesh(regGeo(new THREE.SphereGeometry(0.071, 28, 20)), headMat));
-    jaw.scale.set(0.8, 0.72, 0.86);
-    jaw.position.set(0, -0.056, 0.025);
-    headGroup.add(jaw);
-
-    const chin = cast(new THREE.Mesh(regGeo(new THREE.SphereGeometry(0.032, 20, 14)), headMat));
-    chin.scale.set(1.12, 0.76, 0.9);
-    chin.position.set(0, -0.086, 0.058);
-    headGroup.add(chin);
-
-    const brow = cast(new THREE.Mesh(regGeo(new THREE.CapsuleGeometry(0.014, 0.092, 10, 16)), headMat));
-    brow.rotation.z = Math.PI / 2;
-    brow.scale.set(0.9, 1.0, 0.95);
-    brow.position.set(0, 0.032, 0.08);
-    headGroup.add(brow);
-
-    // Curved wrap-around glossy dark visor with subtle sand-bronze accent line
-    const visor = cast(
-      new THREE.Mesh(
-        regGeo(new THREE.CylinderGeometry(0.097, 0.093, 0.028, 36, 1, false, -0.86, 1.72)),
-        hairCapMat
-      )
-    );
-    visor.position.set(0, 0.012, 0.012);
-    headGroup.add(visor);
-
-    const visorTrim = new THREE.Mesh(
-      regGeo(new THREE.CylinderGeometry(0.0985, 0.0985, 0.0045, 36, 1, false, -0.78, 1.56)),
-      accentMat
-    );
-    visorTrim.position.set(0, 0.027, 0.013);
-    headGroup.add(visorTrim);
-
-    // Sleek sculpted 3D-cartoon athletic hair crest / crown cap
-    const capShell = cast(
-      new THREE.Mesh(
-        regGeo(new THREE.SphereGeometry(0.106, 32, 22, 0, Math.PI * 2, 0, Math.PI * 0.56)),
-        hairCapMat
-      )
-    );
-    capShell.scale.set(0.91, 1.02, 0.99);
-    capShell.position.set(0, 0.014, -0.012);
-    capShell.rotation.x = -0.28;
-    headGroup.add(capShell);
-
-    const crest = cast(new THREE.Mesh(regGeo(new THREE.CapsuleGeometry(0.036, 0.092, 12, 20)), hairCapMat));
-    crest.rotation.x = Math.PI / 2 - 0.14;
-    crest.scale.set(1.06, 1.0, 0.56);
-    crest.position.set(0, 0.108, 0.006);
-    headGroup.add(crest);
-
-    const earGeo = regGeo(new THREE.SphereGeometry(0.019, 18, 12));
-    for (const sx of [-1, 1]) {
-      const ear = cast(new THREE.Mesh(earGeo, headMat));
-      ear.scale.set(0.48, 1.18, 0.84);
-      ear.position.set(sx * 0.089, -0.005, -0.006);
-      headGroup.add(ear);
-    }
-    athlete.add(headGroup);
-
-    // Muscular Neck with sculpted sternocleidomastoid side pillars
-    const neckGroup = new THREE.Group();
-    const neckCore = cast(new THREE.Mesh(regGeo(new THREE.CylinderGeometry(0.05, 0.064, 1, 24)), coreMat));
-    neckGroup.add(neckCore);
-    const scmGeo = regGeo(new THREE.CapsuleGeometry(0.02, 0.62, 10, 14));
-    for (const sx of [-1, 1]) {
-      const scm = cast(new THREE.Mesh(scmGeo, muscleMat));
-      scm.position.set(sx * 0.032, 0.02, 0.028);
-      scm.rotation.z = sx * 0.16;
-      scm.rotation.x = -0.08;
-      neckGroup.add(scm);
-    }
-    athlete.add(neckGroup);
-
-    // ── Sculpted Heroic V-Taper Torso (plump smooth rounded cartoon bellies!) ──
-    const torsoGroup = new THREE.Group();
-    const torsoCore = cast(new THREE.Mesh(torsoLatheGeo, coreMat));
-    torsoCore.scale.set(1.16, 1.0, 0.7);
-    torsoGroup.add(torsoCore);
-
-    // Full Upper Traps Yoke + twin sculpted neck trap domes
-    const trapsCollar = cast(
-      new THREE.Mesh(regGeo(new THREE.CapsuleGeometry(0.068, 0.17, 16, 26)), muscleMat)
-    );
-    trapsCollar.rotation.z = Math.PI / 2;
-    trapsCollar.scale.set(0.92, 1.0, 0.76);
-    trapsCollar.position.set(0, 0.224, -0.024);
-    torsoGroup.add(trapsCollar);
-
-    const trapDomeGeo = regGeo(new THREE.SphereGeometry(0.056, 22, 16));
-    const trapL = cast(new THREE.Mesh(trapDomeGeo, muscleMat));
-    trapL.scale.set(1.22, 0.72, 0.9);
-    trapL.position.set(-0.082, 0.242, -0.02);
-    trapL.rotation.z = -0.34;
-    const trapR = cast(new THREE.Mesh(trapDomeGeo, muscleMat));
-    trapR.scale.set(1.22, 0.72, 0.9);
-    trapR.position.set(0.082, 0.242, -0.02);
-    trapR.rotation.z = 0.34;
-    torsoGroup.add(trapL, trapR);
-
-    // Plump Rounded Upper & Lower Pectoral Plates L/R (smooth sternum cleft)
-    const pecGeo = regGeo(new THREE.SphereGeometry(0.102, 30, 22));
-    const pecL = cast(new THREE.Mesh(pecGeo, muscleMat));
-    pecL.scale.set(1.14, 0.8, 0.62);
-    pecL.position.set(-0.088, 0.128, 0.074);
-    pecL.rotation.y = -0.16;
-    const pecR = cast(new THREE.Mesh(pecGeo, muscleMat));
-    pecR.scale.set(1.14, 0.8, 0.62);
-    pecR.position.set(0.088, 0.128, 0.074);
-    pecR.rotation.y = 0.16;
-    const pecUpperGeo = regGeo(new THREE.SphereGeometry(0.068, 24, 18));
-    const pecUpperL = cast(new THREE.Mesh(pecUpperGeo, muscleMat));
-    pecUpperL.scale.set(1.36, 0.56, 0.62);
-    pecUpperL.position.set(-0.082, 0.178, 0.064);
-    pecUpperL.rotation.set(-0.18, -0.18, 0.12);
-    const pecUpperR = cast(new THREE.Mesh(pecUpperGeo, muscleMat));
-    pecUpperR.scale.set(1.36, 0.56, 0.62);
-    pecUpperR.position.set(0.082, 0.178, 0.064);
-    pecUpperR.rotation.set(-0.18, 0.18, -0.12);
-    torsoGroup.add(pecL, pecR, pecUpperL, pecUpperR);
-
-    // Pillowed 3D-Cartoon 6-Pack Abs + Serratus Anterior Ribs + Sweeping Obliques
-    const abPlateGeo = regGeo(new THREE.SphereGeometry(0.039, 22, 16));
-    const abPlates: THREE.Mesh[] = [];
-    for (let row = 0; row < 3; row++) {
-      for (const sx of [-0.04, 0.04]) {
-        const ab = cast(new THREE.Mesh(abPlateGeo, muscleMat));
-        ab.scale.set(0.98, 0.86, 0.56);
-        ab.position.set(sx, 0.012 - row * 0.066, 0.092 - row * 0.004);
-        torsoGroup.add(ab);
-        abPlates.push(ab);
-      }
-    }
-
-    const serratusGeo = regGeo(new THREE.CapsuleGeometry(0.014, 0.046, 8, 12));
-    const serratusPlates: THREE.Mesh[] = [];
-    for (let i = 0; i < 3; i++) {
-      for (const sx of [-1, 1]) {
-        const sr = cast(new THREE.Mesh(serratusGeo, muscleMat));
-        sr.position.set(sx * 0.126, 0.048 - i * 0.036, 0.056 - i * 0.006);
-        sr.rotation.z = sx * 1.15;
-        sr.rotation.y = sx * 0.42;
-        torsoGroup.add(sr);
-        serratusPlates.push(sr);
-      }
-    }
-
-    const obliqueGeo = regGeo(new THREE.CapsuleGeometry(0.042, 0.145, 14, 22));
-    const obL = cast(new THREE.Mesh(obliqueGeo, muscleMat));
-    obL.position.set(-0.114, -0.068, 0.046);
-    obL.rotation.z = -0.14;
-    obL.scale.set(0.94, 1.0, 0.78);
-    const obR = cast(new THREE.Mesh(obliqueGeo, muscleMat));
-    obR.position.set(0.114, -0.068, 0.046);
-    obR.rotation.z = 0.14;
-    obR.scale.set(0.94, 1.0, 0.78);
-    torsoGroup.add(obL, obR);
-
-    // Smooth Sculpted Back (Erector Spine Columns + Broad V-Taper Lat Wings + Mid-Back Rhomboid Cushions)
-    const backErectorGeo = regGeo(new THREE.CapsuleGeometry(0.048, 0.25, 14, 22));
-    const backL = cast(new THREE.Mesh(backErectorGeo, muscleMat));
-    backL.position.set(-0.048, 0.042, -0.072);
-    backL.scale.set(1.08, 1.0, 0.66);
-    const backR = cast(new THREE.Mesh(backErectorGeo, muscleMat));
-    backR.position.set(0.048, 0.042, -0.072);
-    backR.scale.set(1.08, 1.0, 0.66);
-
-    const latGeo = regGeo(new THREE.CapsuleGeometry(0.074, 0.23, 16, 26));
-    const latWingL = cast(new THREE.Mesh(latGeo, muscleMat));
-    latWingL.scale.set(1.12, 1.0, 0.68);
-    latWingL.position.set(-0.122, 0.072, -0.044);
-    latWingL.rotation.z = -0.3;
-    const latWingR = cast(new THREE.Mesh(latGeo, muscleMat));
-    latWingR.scale.set(1.12, 1.0, 0.68);
-    latWingR.position.set(0.122, 0.072, -0.044);
-    latWingR.rotation.z = 0.3;
-
-    const rhomboidGeo = regGeo(new THREE.SphereGeometry(0.068, 22, 16));
-    const rhomL = cast(new THREE.Mesh(rhomboidGeo, muscleMat));
-    rhomL.scale.set(1.02, 1.18, 0.62);
-    rhomL.position.set(-0.064, 0.148, -0.076);
-    rhomL.rotation.z = -0.18;
-    const rhomR = cast(new THREE.Mesh(rhomboidGeo, muscleMat));
-    rhomR.scale.set(1.02, 1.18, 0.62);
-    rhomR.position.set(0.064, 0.148, -0.076);
-    rhomR.rotation.z = 0.18;
-    torsoGroup.add(backL, backR, latWingL, latWingR, rhomL, rhomR);
-
-    // Smooth Athletic Compression Shorts Waistband + Pelvis + Plump Rounded Glutes
-    const pelvis = cast(
-      new THREE.Mesh(regGeo(new THREE.CapsuleGeometry(0.102, 0.094, 16, 26)), shortsMat)
-    );
-    pelvis.rotation.z = Math.PI / 2;
-    pelvis.scale.set(0.8, 1.02, 0.92);
-    pelvis.position.set(0, -0.214, 0);
-    torsoGroup.add(pelvis);
-
-    const waistband = cast(
-      new THREE.Mesh(regGeo(new THREE.CylinderGeometry(0.126, 0.122, 0.036, 32)), jointMat)
-    );
-    waistband.scale.set(1.06, 1.0, 0.72);
-    waistband.position.set(0, -0.158, 0.002);
-    torsoGroup.add(waistband);
-
-    const waistStripe = new THREE.Mesh(
-      regGeo(new THREE.CylinderGeometry(0.128, 0.128, 0.008, 32)),
-      accentMat
-    );
-    waistStripe.scale.set(1.06, 1.0, 0.725);
-    waistStripe.position.set(0, -0.146, 0.002);
-    torsoGroup.add(waistStripe);
-
-    const gluteGeo = regGeo(new THREE.SphereGeometry(0.1, 28, 22));
-    const gluteL = cast(new THREE.Mesh(gluteGeo, muscleMat));
-    gluteL.scale.set(1.06, 1.0, 0.98);
-    gluteL.position.set(-0.076, -0.228, -0.07);
-    const gluteR = cast(new THREE.Mesh(gluteGeo, muscleMat));
-    gluteR.scale.set(1.06, 1.0, 0.98);
-    gluteR.position.set(0.076, -0.228, -0.07);
-    torsoGroup.add(gluteL, gluteR);
-
-    athlete.add(torsoGroup);
-
-    // Bold 3-Head Capped Deltoids (Anterior / Lateral / Posterior rounded overlapping lobes!)
-    const deltCoreGeo = regGeo(new THREE.SphereGeometry(0.08, 26, 20));
-    const deltLobeGeo = regGeo(new THREE.SphereGeometry(0.06, 22, 18));
-    const buildDeltoid = (sx: -1 | 1) => {
-      const g = new THREE.Group();
-      const cap = cast(new THREE.Mesh(deltCoreGeo, muscleMat));
-      cap.scale.set(1.0, 1.14, 1.0);
-      const side = cast(new THREE.Mesh(deltLobeGeo, muscleMat));
-      side.scale.set(0.92, 1.38, 1.04);
-      side.position.set(sx * 0.028, -0.026, 0);
-      const front = cast(new THREE.Mesh(deltLobeGeo, muscleMat));
-      front.scale.set(0.86, 1.18, 0.88);
-      front.position.set(sx * 0.006, -0.018, 0.036);
-      const rear = cast(new THREE.Mesh(deltLobeGeo, muscleMat));
-      rear.scale.set(0.86, 1.16, 0.88);
-      rear.position.set(sx * 0.006, -0.016, -0.036);
-      g.add(cap, side, front, rear);
-      return { g, cap, side, front, rear };
-    };
-    const deltL = buildDeltoid(-1);
-    const deltR = buildDeltoid(1);
-
-    const makeJoint = (r: number) =>
-      cast(new THREE.Mesh(regGeo(new THREE.SphereGeometry(r, 24, 18)), jointMat));
-
-    const elL = makeJoint(0.046);
-    const elR = makeJoint(0.046);
-    const wrL = makeJoint(0.029);
-    const wrR = makeJoint(0.029);
-    const knL = makeJoint(0.056);
-    const knR = makeJoint(0.056);
-
-    // Sculpted Kneecap Shields (Patella)
-    const patellaGeo = regGeo(new THREE.SphereGeometry(0.036, 18, 14));
-    const patL = cast(new THREE.Mesh(patellaGeo, muscleMat));
-    patL.scale.set(0.92, 1.05, 0.65);
-    patL.position.set(0, 0, 0.044);
-    const patR = cast(new THREE.Mesh(patellaGeo, muscleMat));
-    patR.scale.set(0.92, 1.05, 0.65);
-    patR.position.set(0, 0, 0.044);
-    knL.add(patL);
-    knR.add(patR);
-
-    athlete.add(deltL.g, deltR.g, elL, elR, wrL, wrR, knL, knR);
-
-    // ── Articulated Sculpted Hands (ORIGIN (0,0,0) = EXACT BAR / GRIP CENTER!) ──
-    const palmGeo = regGeo(new THREE.SphereGeometry(0.036, 22, 18));
-    const cuffGeo = regGeo(new THREE.CylinderGeometry(0.026, 0.031, 0.028, 20));
-    const fKnuckleGeo = regGeo(new THREE.SphereGeometry(0.0086, 14, 10));
-    const fSegGeo = regGeo(new THREE.CapsuleGeometry(0.0074, 0.022, 10, 12));
-    const fTipGeo = regGeo(new THREE.CapsuleGeometry(0.0066, 0.018, 10, 12));
-    const thumbSegGeo = regGeo(new THREE.CapsuleGeometry(0.0094, 0.022, 10, 12));
-    const thumbTipGeo = regGeo(new THREE.CapsuleGeometry(0.0086, 0.02, 10, 12));
-
-    /**
-     * Grip-centered sculpted hand!
-     * Origin (0, 0, 0) = EXACT CENTER OF THE BAR / DUMBBELL / HANDLE!
-     * Local +X = Bar shaft axis | +Y = wrist -> fingertips | +Z = back of hand | -Z = grip curl pocket
-     */
-    const buildSculptedHand = (thumbXSign: -1 | 1): SculptedHandRig => {
-      const root = new THREE.Group();
-
-      // Wrist anchor sitting directly behind the palm so forearms meet wrist cuffs seamlessly!
-      const wristAnchor = new THREE.Object3D();
-      wristAnchor.position.set(0, -0.068, 0.02);
-      root.add(wristAnchor);
-
-      // Wrist cuff
-      const cuff = cast(new THREE.Mesh(cuffGeo, jointMat));
-      cuff.position.set(0, -0.056, 0.021);
-      root.add(cuff);
-
-      // Palm pad cradled cleanly behind the bar center (+Z side of bar)
-      const palm = cast(new THREE.Mesh(palmGeo, handPalmMat));
-      palm.scale.set(1.12, 1.06, 0.44);
-      palm.position.set(0, -0.016, 0.024);
-      root.add(palm);
-
-      // 4 Individual Articulated Fingers curling tightly AROUND (0, 0, 0) bar axis!
-      const fingers: FingerRig[] = [];
-      const fingerSpecs = [
-        { x: thumbXSign * 0.026, len: 1.02 }, // Index
-        { x: thumbXSign * 0.0085, len: 1.1 }, // Middle
-        { x: -thumbXSign * 0.0085, len: 1.0 }, // Ring
-        { x: -thumbXSign * 0.0255, len: 0.84 }, // Pinky
-      ];
-
-      for (const spec of fingerSpecs) {
-        const basePivot = new THREE.Group();
-        basePivot.position.set(spec.x, 0.018, 0.021);
-
-        const knuckle = cast(new THREE.Mesh(fKnuckleGeo, fingerMat));
-        basePivot.add(knuckle);
-
-        const prox = cast(new THREE.Mesh(fSegGeo, fingerMat));
-        prox.scale.set(1, spec.len, 1);
-        prox.position.set(0, 0.018 * spec.len, 0);
-        basePivot.add(prox);
-
-        const midPivot = new THREE.Group();
-        midPivot.position.set(0, 0.036 * spec.len, 0);
-        const mid = cast(new THREE.Mesh(fSegGeo, fingerMat));
-        mid.scale.set(0.92, spec.len * 0.8, 0.92);
-        mid.position.set(0, 0.014 * spec.len, 0);
-        midPivot.add(mid);
-
-        const tipPivot = new THREE.Group();
-        tipPivot.position.set(0, 0.028 * spec.len, 0);
-        const tip = cast(new THREE.Mesh(fTipGeo, fingerMat));
-        tip.scale.set(0.88, spec.len * 0.78, 0.88);
-        tip.position.set(0, 0.011 * spec.len, 0);
-        tipPivot.add(tip);
-
-        midPivot.add(tipPivot);
-        basePivot.add(midPivot);
-        root.add(basePivot);
-
-        fingers.push({ basePivot, midPivot, tipPivot });
-      }
-
-      // Opposable Thumb wrapping cleanly across the opposite underside of the bar!
-      const thumbBase = new THREE.Group();
-      thumbBase.position.set(thumbXSign * 0.037, -0.028, 0.008);
-      const thumbKn = cast(new THREE.Mesh(fKnuckleGeo, thumbMat));
-      thumbKn.scale.setScalar(1.12);
-      thumbBase.add(thumbKn);
-
-      const thumbProx = cast(new THREE.Mesh(thumbSegGeo, thumbMat));
-      thumbProx.position.set(0, 0.018, 0);
-      thumbBase.add(thumbProx);
-
-      const thumbTip = new THREE.Group();
-      thumbTip.position.set(0, 0.035, 0);
-      const thumbDist = cast(new THREE.Mesh(thumbTipGeo, thumbMat));
-      thumbDist.position.set(0, 0.014, 0);
-      thumbTip.add(thumbDist);
-      thumbBase.add(thumbTip);
-      root.add(thumbBase);
-
-      const applyCurl = (grip: GripMode) => {
-        if (grip === "flat") {
-          palm.position.set(0, 0.012, 0.018);
-          wristAnchor.position.set(0, -0.044, 0.016);
-          cuff.position.set(0, -0.034, 0.016);
-          for (const f of fingers) {
-            f.basePivot.position.y = 0.042;
-            f.basePivot.rotation.x = -0.04;
-            f.midPivot.rotation.x = -0.03;
-            f.tipPivot.rotation.x = -0.02;
-          }
-          thumbBase.position.set(thumbXSign * 0.036, 0.0, 0.012);
-          thumbBase.rotation.set(-0.08, 0, -thumbXSign * 0.85);
-          thumbTip.rotation.set(-0.05, 0, 0);
-        } else if (grip === "open") {
-          palm.position.set(0, 0.006, 0.02);
-          wristAnchor.position.set(0, -0.048, 0.018);
-          cuff.position.set(0, -0.038, 0.018);
-          for (const f of fingers) {
-            f.basePivot.position.y = 0.036;
-            f.basePivot.rotation.x = -0.22;
-            f.midPivot.rotation.x = -0.2;
-            f.tipPivot.rotation.x = -0.14;
-          }
-          thumbBase.position.set(thumbXSign * 0.037, -0.01, 0.012);
-          thumbBase.rotation.set(-0.2, thumbXSign * 0.16, -thumbXSign * 0.65);
-          thumbTip.rotation.set(-0.14, 0, 0);
-        } else {
-          // Closed tight anatomical fist hugging exact radius 0.020 around bar at (0,0,0)!
-          palm.position.set(0, -0.014, 0.025);
-          wristAnchor.position.set(0, -0.068, 0.02);
-          cuff.position.set(0, -0.054, 0.021);
-          for (const f of fingers) {
-            f.basePivot.position.y = 0.018;
-            f.basePivot.rotation.x = -1.32;
-            f.midPivot.rotation.x = -1.34;
-            f.tipPivot.rotation.x = -0.95;
-          }
-          // Opposable thumb wraps underneath bar axis locking grip closed!
-          thumbBase.position.set(thumbXSign * 0.037, -0.026, 0.002);
-          thumbBase.rotation.set(-1.12, thumbXSign * 0.42, thumbXSign * 0.62);
-          thumbTip.rotation.set(-0.78, 0, -thumbXSign * 0.25);
-        }
-      };
-
-      root.scale.setScalar(1.08);
-      applyCurl("overhand");
-
-      return { root, wristAnchor, fingers, thumbBase, thumbTip, applyCurl };
-    };
-
-    const handL = buildSculptedHand(-1);
-    const handR = buildSculptedHand(1);
-    athlete.add(handL.root, handR.root);
-
-    // ── Plump Stylized 3D-Cartoon Upper Arms (Double-Head Bicep Peaks & Tricep Horseshoe!) ──
-    const bicepPeakGeo = regGeo(new THREE.SphereGeometry(0.052, 26, 20));
-    const bicepSideGeo = regGeo(new THREE.SphereGeometry(0.036, 20, 16));
-    const tricepPeakGeo = regGeo(new THREE.SphereGeometry(0.05, 26, 20));
-    const buildSplitArm = (sx: -1 | 1) => {
-      const g = new THREE.Group();
-      const core = cast(new THREE.Mesh(upperArmCoreGeo, coreMat));
-      // Full rounded main bicep belly + subtle outer head fullness
-      const bicep = cast(new THREE.Mesh(bicepPeakGeo, muscleMat));
-      bicep.scale.set(1.02, 2.46, 1.04);
-      bicep.position.set(0, -0.035, 0.036);
-      const bicepOuter = cast(new THREE.Mesh(bicepSideGeo, muscleMat));
-      bicepOuter.scale.set(0.84, 2.4, 0.92);
-      bicepOuter.position.set(sx * 0.022, -0.02, 0.024);
-      // Distinct lateral/long Tricep horseshoe along -Z
-      const tricep = cast(new THREE.Mesh(tricepPeakGeo, muscleMat));
-      tricep.scale.set(1.06, 2.52, 0.94);
-      tricep.position.set(0, 0.045, -0.034);
-      const tricepLat = cast(new THREE.Mesh(bicepSideGeo, muscleMat));
-      tricepLat.scale.set(0.86, 2.1, 0.94);
-      tricepLat.position.set(sx * 0.024, 0.03, -0.026);
-      g.add(core, bicep, bicepOuter, tricep, tricepLat);
-      return { g, bicep, bicepOuter, tricep, tricepLat };
-    };
-    const uArmL = buildSplitArm(-1);
-    const uArmR = buildSplitArm(1);
-
-    // Sculpted Tapered Forearms with Brachioradialis belly + subtle wrist cuff band
-    const forearmBellyGeo = regGeo(new THREE.SphereGeometry(0.042, 22, 18));
-    const wristBandGeo = regGeo(new THREE.CylinderGeometry(0.033, 0.035, 0.055, 20));
-    const buildForearm = () => {
-      const g = new THREE.Group();
-      const core = cast(new THREE.Mesh(forearmCoreGeo, coreMat));
-      const belly = cast(new THREE.Mesh(forearmBellyGeo, muscleMat));
-      belly.scale.set(1.02, 2.6, 0.98);
-      belly.position.set(0, 0.14, 0.014);
-      const wristBand = cast(new THREE.Mesh(wristBandGeo, jointMat));
-      wristBand.position.set(0, -0.36, 0);
-      g.add(core, belly, wristBand);
-      return { g, core, belly };
-    };
-    const foreArmL = buildForearm();
-    const foreArmR = buildForearm();
-
-    // Smooth Plump Thighs with 3-Head Sweeping Quads (Outer Sweep + Center + Teardrop!) & Double-Belly Hamstrings
-    const quadSweepGeo = regGeo(new THREE.SphereGeometry(0.072, 28, 22));
-    const quadSideGeo = regGeo(new THREE.SphereGeometry(0.052, 22, 18));
-    const hamBellyGeo = regGeo(new THREE.SphereGeometry(0.064, 28, 22));
-    const buildSplitThigh = (sx: -1 | 1) => {
-      const g = new THREE.Group();
-      const core = cast(new THREE.Mesh(thighCoreGeo, shortsMat));
-      const quad = cast(new THREE.Mesh(quadSweepGeo, muscleMat));
-      quad.scale.set(1.04, 2.75, 0.94);
-      quad.position.set(0, 0.02, 0.044);
-      const quadOut = cast(new THREE.Mesh(quadSideGeo, muscleMat));
-      quadOut.scale.set(0.86, 2.85, 0.92);
-      quadOut.position.set(sx * 0.036, 0.03, 0.016);
-      const quadTear = cast(new THREE.Mesh(quadSideGeo, muscleMat));
-      quadTear.scale.set(0.8, 1.55, 0.88);
-      quadTear.position.set(-sx * 0.032, -0.18, 0.036);
-      const ham = cast(new THREE.Mesh(hamBellyGeo, muscleMat));
-      ham.scale.set(0.98, 2.55, 0.9);
-      ham.position.set(0, 0.03, -0.042);
-      g.add(core, quad, quadOut, quadTear, ham);
-      return { g, quad, quadOut, quadTear, ham };
-    };
-    const thighL = buildSplitThigh(-1);
-    const thighR = buildSplitThigh(1);
-
-    // Smooth Full Diamond Gastrocnemius Calves (Twin Medial + Lateral Lobes)
-    const gastrocGeo = regGeo(new THREE.SphereGeometry(0.052, 24, 18));
-    const buildCalf = () => {
-      const g = new THREE.Group();
-      const core = cast(new THREE.Mesh(calfCoreGeo, coreMat));
-      const gastrocL = cast(new THREE.Mesh(gastrocGeo, muscleMat));
-      gastrocL.scale.set(0.74, 2.18, 0.98);
-      gastrocL.position.set(-0.018, 0.14, -0.034);
-      const gastrocR = cast(new THREE.Mesh(gastrocGeo, muscleMat));
-      gastrocR.scale.set(0.74, 2.18, 0.98);
-      gastrocR.position.set(0.018, 0.14, -0.034);
-      g.add(core, gastrocL, gastrocR);
-      return { g, gastrocL, gastrocR };
-    };
-    const calfL = buildCalf();
-    const calfR = buildCalf();
-
-    // Stylized 3D-Cartoon Athletic Sneakers (plump rounded upper, toe bumper, chunky contoured midsole, collar & heel band)
-    const shoeUpperGeo = regGeo(new THREE.CapsuleGeometry(0.048, 0.128, 14, 22));
-    const shoeSoleGeo = regGeo(new THREE.CapsuleGeometry(0.052, 0.138, 12, 22));
-    const shoeToeGeo = regGeo(new THREE.SphereGeometry(0.048, 20, 14));
-    const shoeCollarGeo = regGeo(new THREE.TorusGeometry(0.036, 0.012, 10, 20));
-    const shoeHeelGeo = regGeo(new THREE.TorusGeometry(0.042, 0.009, 10, 22, Math.PI));
-
-    const buildShoe = () => {
-      const g = new THREE.Group();
-      const upper = cast(new THREE.Mesh(shoeUpperGeo, shoeMat));
-      upper.rotation.x = Math.PI / 2;
-      upper.scale.set(1.06, 1.0, 0.72);
-      upper.position.set(0, 0.014, 0);
-
-      const toe = cast(new THREE.Mesh(shoeToeGeo, shoeMat));
-      toe.scale.set(1.04, 0.56, 1.15);
-      toe.position.set(0, -0.002, 0.082);
-
-      const sole = cast(new THREE.Mesh(shoeSoleGeo, soleMat));
-      sole.rotation.x = Math.PI / 2;
-      sole.scale.set(1.12, 1.02, 0.38);
-      sole.position.set(0, -0.02, 0.004);
-
-      const collar = cast(new THREE.Mesh(shoeCollarGeo, jointMat));
-      collar.rotation.x = Math.PI / 2;
-      collar.position.set(0, 0.042, -0.038);
-
-      const heelBand = new THREE.Mesh(shoeHeelGeo, accentMat);
-      heelBand.rotation.x = Math.PI / 2;
-      heelBand.rotation.z = Math.PI;
-      heelBand.position.set(0, 0.014, -0.072);
-
-      g.add(upper, toe, sole, collar, heelBand);
-      return g;
-    };
-    const shoeL = buildShoe();
-    const shoeR = buildShoe();
-
-    athlete.add(
-      uArmL.g,
-      uArmR.g,
-      foreArmL.g,
-      foreArmR.g,
-      thighL.g,
-      thighR.g,
-      calfL.g,
-      calfR.g,
-      shoeL,
-      shoeR
-    );
+    // ── Brand-New Multi-Muscle Sculpted 3D Anatomical Ecorché Character ──
+    const aniso = renderer.capabilities.getMaxAnisotropy();
+    const {
+      headGroup,
+      neckGroup,
+      torsoGroup,
+      uArmL,
+      uArmR,
+      foreArmL,
+      foreArmR,
+      thighL,
+      thighR,
+      calfL,
+      calfR,
+      footL,
+      footR,
+      shCapL,
+      shCapR,
+      elL,
+      elR,
+      wrL,
+      wrR,
+      knL,
+      knR,
+      handL,
+      handR,
+      setActiveMuscles,
+    } = buildEcorcheRig(scene, isSoftwareGl, aniso, regGeo, regMat, regTex);
 
     // ── Free-Weight Equipment Props ───────────────────────────
     const barbellGroup = new THREE.Group();
@@ -1531,39 +826,39 @@ export const ExerciseAnimator: React.FC<ExerciseAnimatorProps> = ({ exercise, la
     barBand.position.set(0, 1.96, 0);
     pullupRig.add(barBand);
     for (const sx of [-0.68, 0.68]) {
-      const post = cast(new THREE.Mesh(regGeo(new THREE.BoxGeometry(0.065, 2.04, 0.065)), frameMat));
+      const post = cast(new THREE.Mesh(regGeo(new RoundedBoxGeometry(0.065, 2.04, 0.065, 3, 0.014)), frameMat));
       post.position.set(sx, 1.02, 0);
-      const foot = cast(new THREE.Mesh(regGeo(new THREE.BoxGeometry(0.12, 0.045, 0.84)), rubberMat));
+      const foot = cast(new THREE.Mesh(regGeo(new RoundedBoxGeometry(0.12, 0.045, 0.84, 3, 0.012)), rubberMat));
       foot.position.set(sx, 0.022, 0);
-      const gusset = cast(new THREE.Mesh(regGeo(new THREE.BoxGeometry(0.05, 0.05, 0.36)), frameMat));
+      const gusset = cast(new THREE.Mesh(regGeo(new RoundedBoxGeometry(0.05, 0.05, 0.36, 3, 0.01)), frameMat));
       gusset.position.set(sx, 0.22, -0.18);
       gusset.rotation.x = 0.65;
       pullupRig.add(post, foot, gusset);
     }
-    const topCross = cast(new THREE.Mesh(regGeo(new THREE.BoxGeometry(1.42, 0.065, 0.065)), frameMat));
+    const topCross = cast(new THREE.Mesh(regGeo(new RoundedBoxGeometry(1.42, 0.065, 0.065, 3, 0.014)), frameMat));
     topCross.position.set(0, 2.05, -0.06);
     pullupRig.add(topCross);
     scene.add(pullupRig);
 
     // Dip Station (rails at x = ±0.30, y = 0.83)
     const dipRig = new THREE.Group();
-    const dipBase = cast(new THREE.Mesh(regGeo(new THREE.BoxGeometry(0.72, 0.045, 0.84)), rubberMat));
+    const dipBase = cast(new THREE.Mesh(regGeo(new RoundedBoxGeometry(0.72, 0.045, 0.84, 3, 0.014)), rubberMat));
     dipBase.position.set(0, 0.022, -0.05);
     dipRig.add(dipBase);
     for (const sx of [-0.3, 0.3]) {
       const rail = cast(
-        new THREE.Mesh(regGeo(new THREE.CylinderGeometry(0.02, 0.02, 0.88, 16)), chromeMat)
+        new THREE.Mesh(regGeo(new THREE.CylinderGeometry(0.02, 0.02, 0.88, 18)), chromeMat)
       );
       rail.rotation.x = Math.PI / 2;
       rail.position.set(sx, 0.83, -0.05);
       const grip = cast(
-        new THREE.Mesh(regGeo(new THREE.CylinderGeometry(0.023, 0.023, 0.28, 16)), rubberMat)
+        new THREE.Mesh(regGeo(new THREE.CylinderGeometry(0.023, 0.023, 0.28, 18)), accentMat)
       );
       grip.rotation.x = Math.PI / 2;
       grip.position.set(sx, 0.83, 0);
-      const leg1 = cast(new THREE.Mesh(regGeo(new THREE.BoxGeometry(0.05, 0.82, 0.05)), frameMat));
+      const leg1 = cast(new THREE.Mesh(regGeo(new RoundedBoxGeometry(0.05, 0.82, 0.05, 3, 0.012)), frameMat));
       leg1.position.set(sx, 0.42, -0.35);
-      const leg2 = cast(new THREE.Mesh(regGeo(new THREE.BoxGeometry(0.05, 0.82, 0.05)), frameMat));
+      const leg2 = cast(new THREE.Mesh(regGeo(new RoundedBoxGeometry(0.05, 0.82, 0.05, 3, 0.012)), frameMat));
       leg2.position.set(sx, 0.42, 0.25);
       dipRig.add(rail, grip, leg1, leg2);
     }
@@ -1601,136 +896,6 @@ export const ExerciseAnimator: React.FC<ExerciseAnimatorProps> = ({ exercise, la
       seatedCalfRig.group,
       hipAbductorRig.group
     );
-
-    const setActiveMuscles = (active: MuscleHighlight, pulse: number) => {
-      activeMat.emissiveIntensity = 0.44 + pulse * 1.08;
-      const swell = 1 + pulse * 0.16;
-
-      const isChest = active === "chest";
-      pecL.material = isChest ? activeMat : muscleMat;
-      pecR.material = isChest ? activeMat : muscleMat;
-      pecUpperL.material = isChest ? activeMat : muscleMat;
-      pecUpperR.material = isChest ? activeMat : muscleMat;
-      pecL.scale.set(
-        1.14 * (isChest ? swell : 1),
-        0.8 * (isChest ? swell : 1),
-        0.62 * (isChest ? swell * 1.08 : 1)
-      );
-      pecR.scale.set(
-        1.14 * (isChest ? swell : 1),
-        0.8 * (isChest ? swell : 1),
-        0.62 * (isChest ? swell * 1.08 : 1)
-      );
-
-      const isSh = active === "shoulders";
-      for (const d of [deltL, deltR]) {
-        d.cap.material = isSh ? activeMat : muscleMat;
-        d.side.material = isSh ? activeMat : muscleMat;
-        d.front.material = isSh ? activeMat : muscleMat;
-        d.rear.material = isSh ? activeMat : muscleMat;
-        d.g.scale.setScalar(isSh ? 1 + pulse * 0.14 : 1);
-      }
-
-      const isBic = active === "biceps";
-      const isTri = active === "triceps";
-      for (const arm of [uArmL, uArmR]) {
-        arm.bicep.material = isBic ? activeMat : muscleMat;
-        arm.bicepOuter.material = isBic ? activeMat : muscleMat;
-        arm.bicep.scale.set(
-          1.02 * (isBic ? swell * 1.08 : 1),
-          2.46,
-          1.04 * (isBic ? swell * 1.18 : 1)
-        );
-        arm.bicepOuter.scale.set(
-          0.84 * (isBic ? swell * 1.05 : 1),
-          2.4,
-          0.92 * (isBic ? swell * 1.12 : 1)
-        );
-
-        arm.tricep.material = isTri ? activeMat : muscleMat;
-        arm.tricepLat.material = isTri ? activeMat : muscleMat;
-        arm.tricep.scale.set(
-          1.06 * (isTri ? swell * 1.08 : 1),
-          2.52,
-          0.94 * (isTri ? swell * 1.14 : 1)
-        );
-        arm.tricepLat.scale.set(
-          0.86 * (isTri ? swell * 1.05 : 1),
-          2.1,
-          0.94 * (isTri ? swell * 1.1 : 1)
-        );
-      }
-
-      const isFore = active === "forearms";
-      foreArmL.belly.material = isFore ? activeMat : muscleMat;
-      foreArmR.belly.material = isFore ? activeMat : muscleMat;
-      foreArmL.belly.scale.set(
-        1.02 * (isFore ? swell : 1),
-        2.6,
-        0.98 * (isFore ? swell * 1.08 : 1)
-      );
-      foreArmR.belly.scale.set(
-        1.02 * (isFore ? swell : 1),
-        2.6,
-        0.98 * (isFore ? swell * 1.08 : 1)
-      );
-
-      const isBack = active === "back";
-      backL.material = isBack ? activeMat : muscleMat;
-      backR.material = isBack ? activeMat : muscleMat;
-      latWingL.material = isBack ? activeMat : muscleMat;
-      latWingR.material = isBack ? activeMat : muscleMat;
-      rhomL.material = isBack ? activeMat : muscleMat;
-      rhomR.material = isBack ? activeMat : muscleMat;
-      trapsCollar.material = isBack ? activeMat : muscleMat;
-      trapL.material = isBack ? activeMat : muscleMat;
-      trapR.material = isBack ? activeMat : muscleMat;
-
-      const isCore = active === "core";
-      for (const ab of abPlates) ab.material = isCore ? activeMat : muscleMat;
-      for (const sr of serratusPlates) sr.material = isCore ? activeMat : muscleMat;
-      obL.material = isCore ? activeMat : muscleMat;
-      obR.material = isCore ? activeMat : muscleMat;
-
-      const isGlu = active === "glutes";
-      gluteL.material = isGlu ? activeMat : muscleMat;
-      gluteR.material = isGlu ? activeMat : muscleMat;
-      gluteL.scale.set(
-        1.06 * (isGlu ? swell * 0.96 : 1),
-        1.0 * (isGlu ? swell * 0.96 : 1),
-        0.98 * (isGlu ? swell * 1.04 : 1)
-      );
-      gluteR.scale.set(
-        1.06 * (isGlu ? swell * 0.96 : 1),
-        1.0 * (isGlu ? swell * 0.96 : 1),
-        0.98 * (isGlu ? swell * 1.04 : 1)
-      );
-
-      const isQuad = active === "quads";
-      const isHam = active === "hamstrings";
-      for (const th of [thighL, thighR]) {
-        th.quad.material = isQuad ? activeMat : muscleMat;
-        th.quadOut.material = isQuad ? activeMat : muscleMat;
-        th.quadTear.material = isQuad ? activeMat : muscleMat;
-        th.ham.material = isHam ? activeMat : muscleMat;
-      }
-
-      const isCalf = active === "calves";
-      for (const cf of [calfL, calfR]) {
-        cf.gastrocL.material = isCalf ? activeMat : muscleMat;
-        cf.gastrocR.material = isCalf ? activeMat : muscleMat;
-        cf.gastrocL.scale.set(
-          0.74 * (isCalf ? swell : 1),
-          2.18,
-          0.98 * (isCalf ? swell * 1.1 : 1)
-        );
-        cf.gastrocR.scale.set(
-          0.74 * (isCalf ? swell : 1),
-          2.18,
-          0.98 * (isCalf ? swell * 1.1 : 1)
-        );
-      }
-    };
 
     // Pre-allocated landmark & orientation vectors
     const pHead = new THREE.Vector3();
@@ -1876,7 +1041,13 @@ export const ExerciseAnimator: React.FC<ExerciseAnimatorProps> = ({ exercise, la
       orientHand(handR.root, gFingerR, gKnuckleR);
     };
 
-    const applyPose = (a: Pose3D, b: Pose3D, eased: number, motionId: AnimationMotionId) => {
+    const applyPose = (
+      a: Pose3D,
+      b: Pose3D,
+      eased: number,
+      motionId: AnimationMotionId,
+      nowMs: number
+    ) => {
       lerpTuple(a.head, b.head, eased, pHead);
       lerpTuple(a.neck, b.neck, eased, pNeck);
       lerpTuple(a.shoulderL, b.shoulderL, eased, pShL);
@@ -1922,12 +1093,13 @@ export const ExerciseAnimator: React.FC<ExerciseAnimatorProps> = ({ exercise, la
 
       headGroup.position.copy(pHead);
       headGroup.quaternion.copy(bodyQuat);
-      alignLimb(neckGroup, pNeck, pHead);
+      // Tuck neck dome smoothly DOWN inside upper traps (+0.068) AND UP inside jaw/cranium (+0.056)
+      alignLimbOriented(neckGroup, pNeck, pHead, torsoFwd, 0.068, 0.056);
 
-      deltL.g.position.copy(pShL);
-      deltR.g.position.copy(pShR);
-      deltL.g.quaternion.copy(bodyQuat);
-      deltR.g.quaternion.copy(bodyQuat);
+      shCapL.position.copy(pShL);
+      shCapR.position.copy(pShR);
+      shCapL.quaternion.copy(bodyQuat);
+      shCapR.quaternion.copy(bodyQuat);
       elL.position.copy(pElL);
       elR.position.copy(pElR);
       knL.position.copy(pKnL);
@@ -1944,38 +1116,39 @@ export const ExerciseAnimator: React.FC<ExerciseAnimatorProps> = ({ exercise, la
       wrL.position.copy(pWrSocketL);
       wrR.position.copy(pWrSocketR);
 
-      // Oriented upper arms: bicep peak (+Z) ALWAYS points cleanly toward anterior/curl direction!
+      // Oriented upper arms with smooth overlap into elbow (0.044) & shoulder socket (0.052)
       limbFrontL.copy(torsoFwd).addScaledVector(_vC.subVectors(pWrL, pElL).normalize(), 0.75).normalize();
       limbFrontR.copy(torsoFwd).addScaledVector(_vC.subVectors(pWrR, pElR).normalize(), 0.75).normalize();
-      alignLimbOriented(uArmL.g, pElL, pShL, limbFrontL);
-      alignLimbOriented(uArmR.g, pElR, pShR, limbFrontR);
+      alignLimbOriented(uArmL, pElL, pShL, limbFrontL, 0.044, 0.052);
+      alignLimbOriented(uArmR, pElR, pShR, limbFrontR, 0.044, 0.052);
 
-      // Forearms run seamlessly from elbow straight to hand's wrist cuff socket!
-      alignLimbOriented(foreArmL.g, pWrSocketL, pElL, torsoFwd);
-      alignLimbOriented(foreArmR.g, pWrSocketR, pElR, torsoFwd);
+      // Forearms blend seamlessly into wrist cuff (0.032) & elbow (0.046)
+      alignLimbOriented(foreArmL, pWrSocketL, pElL, torsoFwd, 0.032, 0.046);
+      alignLimbOriented(foreArmR, pWrSocketR, pElR, torsoFwd, 0.032, 0.046);
 
-      // Oriented thighs & calves: quads ALWAYS front (+Z), hamstrings & calves ALWAYS rear (-Z)!
-      alignLimbOriented(thighL.g, pKnL, pHpL, torsoFwd);
-      alignLimbOriented(thighR.g, pKnR, pHpR, torsoFwd);
-      alignLimbOriented(calfL.g, pAkL, pKnL, torsoFwd);
-      alignLimbOriented(calfR.g, pAkR, pKnR, torsoFwd);
+      // Thighs nest smoothly inside knee (0.056) & pelvis hip socket (0.078)
+      alignLimbOriented(thighL, pKnL, pHpL, torsoFwd, 0.056, 0.078);
+      alignLimbOriented(thighR, pKnR, pHpR, torsoFwd, 0.056, 0.078);
+      // Calves blend seamlessly into ankle instep (0.042) & rounded knee (0.056)
+      alignLimbOriented(calfL, pAkL, pKnL, torsoFwd, 0.042, 0.056);
+      alignLimbOriented(calfR, pAkR, pKnR, torsoFwd, 0.042, 0.056);
 
-      // Shoes sit flush on ground or angled on leg press / cable row footplates
-      shoeL.position.set(pAkL.x, Math.max(0.036, pAkL.y - 0.03), pAkL.z + 0.05);
-      shoeR.position.set(pAkR.x, Math.max(0.036, pAkR.y - 0.03), pAkR.z + 0.05);
+      // Sculpted anatomical feet sit flush on ground or angled on leg press / cable row footplates
+      footL.position.set(pAkL.x, Math.max(0.032, pAkL.y - 0.026), pAkL.z + 0.048);
+      footR.position.set(pAkR.x, Math.max(0.032, pAkR.y - 0.026), pAkR.z + 0.048);
       if (a.machine === "leg_press") {
-        shoeL.rotation.x = -0.7;
-        shoeR.rotation.x = -0.7;
+        footL.rotation.x = -0.7;
+        footR.rotation.x = -0.7;
       } else if (a.machine === "cable_row") {
-        shoeL.rotation.x = -1.2;
-        shoeR.rotation.x = -1.2;
+        footL.rotation.x = -1.2;
+        footR.rotation.x = -1.2;
       } else {
-        shoeL.rotation.x = 0;
-        shoeR.rotation.x = 0;
+        footL.rotation.x = 0;
+        footR.rotation.x = 0;
       }
 
       contactShadow.position.set(_vA.x, 0.012, _vA.z);
-      setActiveMuscles(a.activeMuscle, eased);
+      setActiveMuscles(a.activeMuscle, eased, nowMs);
 
       // ── Props LOCKED DEAD-CENTER INSIDE THE CURLED HANDS! ──
       barbellGroup.visible = a.prop === "barbell";
@@ -2260,7 +1433,7 @@ export const ExerciseAnimator: React.FC<ExerciseAnimatorProps> = ({ exercise, la
       const [poseA, poseB] = getPosePair3D(s.motionId);
       const rawCycle = s.progress < 0.5 ? s.progress * 2 : (1 - s.progress) * 2;
       const eased = easeInOut(Math.max(0, Math.min(1, rawCycle)));
-      applyPose(poseA, poseB, eased, s.motionId);
+      applyPose(poseA, poseB, eased, s.motionId, now);
 
       if (s.transitioningCam) {
         const goal = getCamPreset(
@@ -2417,8 +1590,8 @@ export const ExerciseAnimator: React.FC<ExerciseAnimatorProps> = ({ exercise, la
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Recessed Bezel 3D WebGL Stage (NO backdrop-filter over WebGL canvas) */}
-      <div className="relative rounded-2xl overflow-hidden panel-well bg-[#0B0D12] h-[380px] sm:h-[440px]">
+      {/* Recessed Bezel 3D WebGL Stage (pure matte black studio, NO backdrop-filter over WebGL canvas) */}
+      <div className="relative rounded-2xl overflow-hidden panel-well bg-[#050507] h-[380px] sm:h-[440px]">
         {webglError ? (
           <div className="w-full h-full flex items-center justify-center p-6 text-center text-sm text-slate-400">
             {language === "bn"
